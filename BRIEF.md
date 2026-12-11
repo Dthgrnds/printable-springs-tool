@@ -1,0 +1,181 @@
+# Project brief: Lattice-spring lab
+
+Universal parametric generator for 3D-printed compression springs, with a rate
+calculator, a calibration loop and a hands-on learning layer.
+
+This is a living document: update it as decisions are made. Decisions taken
+after the original brief are logged at the end, and they override the text
+above them where the two differ.
+
+## Purpose and scope
+A free, browser-based tool for designing, estimating, printing and calibrating
+3D-printed lattice-tube COMPRESSION springs, primarily for vehicle suspension.
+The tool is UNIVERSAL: not tied to any vehicle model or even vehicle type.
+Example use cases to show in README/UI (none privileged): bicycle/e-bike/motorcycle
+fork and shock springs, scooters, RC vehicles, seat posts, machine feet, general
+mechanical compression springs, prototyping a spring setup before buying metal springs.
+
+Two equal goals:
+1. Practical generator with honest, calibratable rate estimates (N/mm).
+2. An "experiment kit" for learning how springs and suspension work hands-on:
+   design → predict → print → measure → compare. Pedagogy is a core requirement.
+
+Credit for inspiration (README only, not in the tool's framing): u/dyebhai's post on
+r/functionalprint, "I couldn't buy better forks/springs for my motorcycle, so I printed
+some!" — printed lattice fork springs, ~3000 miles without visible degradation.
+
+Match the architecture and conventions of the existing tools
+(Dthgrnds/DIY-activated-charcoal-tool, Dthgrnds/wave-wall-tool, tools.tilvik.com):
+single self-contained, offline-capable HTML file, MIT license, STL/3MF export,
+README with images and an honest "tested / untested" section.
+
+## Phase 1 — Generator (keep geometry simple to generate)
+Common parameters (mm): outer diameter D_o, wall thickness t_r, length L, solid end
+rings (height each end), segment mode (N segments with individual parameters),
+optional interlock between segments (bayonet/twist-lock, self-centering, negligible
+added stiffness).
+
+Two modes:
+- A. Rhombic/diamond lattice (two families of counter-rotating helical struts),
+  generated as mesh in the tool. Params: cells around circumference (integer),
+  strut angle θ, strut width w. Analytical stiffness model exists.
+- C. Slicer-infill mode: export only a solid tube envelope (+ end rings) plus
+  recommended slicer settings (0 walls, gyroid infill X %, top/bottom only in end
+  rings; give instructions for at least OrcaSlicer, PrusaSlicer, Cura).
+  Initially gyroid only. LATER: selectable infill types (each with its own empirical
+  model and calibration). Design the data model for this from the start.
+Do NOT generate gyroid/TPMS meshes in the tool.
+Architecture must allow adding lattice types later.
+
+Printability checks: strut width < 2× nozzle width, overhang limits (mode A),
+L/D_o buckling warning when the spring is unguided (inside a tube it is guided).
+
+UI: live 3D preview, presets as JSON, export STL + 3MF (per-segment objects so
+material/color can be assigned per segment in the slicer).
+
+## Phase 2 — Spring-rate estimator
+Unroll the wall into a flat cellular sheet of width π·D_mean, thickness t_r, height L.
+k = E* · (π · D_mean · t_r) / L  [N/mm].
+
+- Mode A: Gibson & Ashby "Cellular Solids" ch. 4, in-plane honeycomb stiffness,
+  loading along tube axis: E*/E_s = C · (w/l)^n · g(θ), defaults C=1, n=3
+  (bending-dominated struts). Verify the angle convention, document it in code,
+  unit-test against a hand-calculated case.
+- Mode C: E*/E_s = C · ρ_rel^n, ρ_rel ≈ infill fraction. Defaults C=1, n=2
+  (Gibson–Ashby open-cell foam). Published gyroid exponents vary (~1.5–2.5) —
+  label defaults as rough guesses; calibration replaces them.
+- Series segments: 1/k_total = Σ 1/k_i. Parallel (nested tubes): k_total = Σ k_i.
+- Densification travel per segment: strain ≈ 1 − 1.4·ρ_rel (rough).
+- Force–displacement curve for the stack, piecewise: segments drop out at
+  densification → progressive curve. Plot it, with preload from installed vs free length.
+- Always show an uncertainty band (default ±50 % uncalibrated, narrowed by calibration).
+
+Material table (editable JSON): name, brand, Shore hardness, starting E_s
+(datasheet, marked "rough — calibrate"), Tg, softening / heat-deflection temperature,
+recommended max service temperature, notes.
+
+## Phase 3 — Calibration loop
+Calibration record = exact parameter set + material + print settings (nozzle, layer
+height, line width, temperature, flow, infill % and type in mode C).
+
+Input methods (design as pluggable sources, see "Future" below):
+- Manual: (compression mm, force) pairs; force in N or kg from a scale (×9.81).
+- Manual series-comparison: (reference spring k, reference compression, test
+  compression) → k_test = k_ref · x_ref / x_test.
+Loading AND unloading points encouraged.
+Protocol shown in UI: precondition 3–5 full cycles (Mullins effect), fixed hold time
+before reading (e.g. 10 s, creep), guided setup (vise/drill press + kitchen scale +
+calipers).
+
+Processing:
+- Linear fit over selected range → k_meas, R², nonlinearity.
+- Hysteresis: area between loading/unloading curves = energy lost per cycle (J) and
+  % of stored energy. Show "heat input ≈ J/cycle × cycles/s = W" at a user-entered
+  frequency. State clearly: heat INPUT, not temperature (cooling not modeled).
+- Correction: 1 sample → fit C only. ≥3 samples with varying w/l or ρ_rel → fit C
+  and n by log-linear least squares. Store per (mode, infill type, material, print
+  profile). Show residuals.
+- Calibration coupon generator: short segments with systematically varied strut
+  width / infill % for efficient calibration.
+- Calibration library export/import as JSON with a documented, versioned schema
+  (future community dataset and future measurement tools will write to it).
+
+## Phase 4 (later) — Inserts for stock coil springs
+Input stock spring (wire d, coil OD, pitch, active coils, rate). Generate clip-on
+spacers/dampers between coils. Rigid spacer blocking m coils:
+k_new = k · n_active / (n_active − m). Elastic insert: own spring in parallel with
+the blocked coil section; reuse Phase 2/3.
+
+## Learning layer (applies to ALL phases — core requirement)
+Every parameter and every output gets:
+- Plain-language one-liner (what it is)
+- Physical meaning (what happens inside the material)
+- "If you increase it…" with live sensitivity computed from the current model,
+  e.g. "k ∝ w³: +10 % width → +33 % stiffness"
+- Expandable "show the math" with formula and assumptions
+- Glossary link
+Keep all texts in a separate content file, editable without touching code.
+Examples in texts must stay vehicle-neutral or vary.
+
+Visual aids: 2D animated unit cell showing struts bending (schematic, not FEA);
+live force–displacement plot; highlight which segment in a stack is working /
+has bottomed out.
+
+Experiment cards (predict–observe–explain): question → user enters prediction →
+tool generates print set → user measures → tool compares prediction, model and
+measurement and explains differences. Initial set:
+1. Cube law: same spring, three strut widths — how much stiffer?
+2. Series: stack two identical segments — what happens to k?
+3. Parallel: nest two tubes — what happens to k?
+4. Progressive stack: soft + hard segment — find the knee in the curve.
+5. Preload: same spring, different installed length — what changes, what doesn't?
+6. Hysteresis & heat: compress fast 50 times, measure temperature; compare loading
+   vs unloading curves.
+7. Creep: leave compressed overnight, measure free-length loss.
+8. Infill pattern vs lattice at equal density — same k or not?
+Every experiment result is also stored as calibration data.
+
+## Safety & thermal warnings (UI + README)
+- Printed springs in vehicle suspension are experimental; failure can cause loss of
+  control. Inspect regularly; track free length over time (set/creep).
+- Repeated compression generates heat via hysteresis. Material-specific:
+  - Rigid filaments (PLA ~60 °C, PETG ~80 °C Tg): above Tg stiffness collapses and
+    parts deform permanently — Tg is the hard limit.
+  - TPU/elastomers are already above Tg at room temperature; risk is gradual
+    stiffness loss and accelerated creep/permanent set as temperature rises.
+    Use max service temperature, not Tg.
+  - Dark filament in sun and nearby heat sources (motor, brakes, exhaust) add to this.
+- Suggested checks: IR thermometer right after use, free-length measurement over time.
+
+## Engineering requirements
+- Units everywhere, metric internally.
+- Math in plain, tested functions separate from UI; small test suite.
+- README: purpose (universal), models and assumptions, calibration how-to, experiment
+  cards, tested / untested, credits.
+
+## Future (separate project — only prepare hooks now)
+Printable, scale-free N/mm gauge: a rigid-material flexure (PETG/PLA, not TPU) with
+embossed fiducials (e.g. ArUco markers). User calibrates their own print with known
+weights (e.g. water bottles 0.5/1/1.5 L ≈ 0.5/1/1.5 kg, ≥3 points to reveal
+nonlinearity), then measures test springs by series comparison. Photos → image
+analysis reads deflections → writes records in the calibration JSON schema.
+Hook now: pluggable measurement-source interface + versioned calibration schema.
+
+## Work order
+1. ~~Read existing repo, propose architecture, wait for OK.~~ Done 2026-12-11
+   (ARCHITECTURE.md approved).
+2. Phase 1 (mode C first, then mode A). Stop for review.
+3. Phase 2 + learning texts for all Phase 1–2 parameters. Stop for review.
+4. Phase 3 + experiment cards 1–3. Stop for review.
+5. Remaining experiment cards, then Phase 4.
+
+## Decision log
+- 2026-12-11 — Architecture in ARCHITECTURE.md approved.
+- 2026-12-11 — Repo: public `Dthgrnds/printable-springs-tool` on GitHub Pages,
+  local folder `~/Documents/PrintableSpringsTool`.
+- 2026-12-11 — Rates are shown in N/mm, kgf/mm and lbf/in (N/mm internally).
+- 2026-12-11 — **English only.** No Swedish or i18n layer. Texts still live in
+  one content file (`content/en.json`), editable without touching code.
+- 2026-12-11 — The calibration library lives only in the browser
+  (localStorage) and can be exported and imported as JSON. Nothing is sent
+  anywhere.
