@@ -120,8 +120,16 @@ calipers, lay a board on top, add known weights (water bottles, 1 L ≈ 1 kg),
 wait about 10 s and measure again. Rate = kg × 9.81 ÷ compression in mm. Or
 press it down on a kitchen scale. The full steps are on the page.
 
-![A set of three strut-width coupons](docs/coupons.png) Entering
-the results to correct the model comes with the calibration loop (Phase 3).
+**Your measurements:** enter one or two readings (load in kg, compression in
+mm) per coupon. The page fits the measured rate, shows measured ÷ predicted
+for each coupon, and reports how fast stiffness actually grows with strut
+width or infill compared with the model. The average ratio becomes a
+correction factor. If you tick the option, it corrects your spring's rate
+(for segments of the coupons' type, in the same material) and narrows the
+range to the coupons' spread, at least ±15 %. Readings stay in the browser and
+can be downloaded as JSON to share.
+
+![A set of three strut-width coupons](docs/coupons.png) 
 
 ## Two kinds of spring
 
@@ -190,9 +198,11 @@ support.
 ## Status
 
 Phase 1 (generator) of four, plus a first cut of the Phase 2 rate estimator.
-Still to come: the force–displacement plot, explanations for every
-parameter, the material table, the calibration loop and library, experiment
-cards, and inserts for stock coil springs. The full brief is in
+Already in: the ballpark rate, the material table, test coupons and a simple
+coupon calibration. Still to come: the force–displacement plot, explanations
+for every parameter, the full calibration library (fitting the exponent as
+well, and other measurement methods), experiment cards, thermal warnings, and
+inserts for stock coil springs. The full brief is in
 [BRIEF.md](BRIEF.md), the design in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 **Tested**
@@ -232,6 +242,8 @@ cards, and inserts for stock coil springs. The full brief is in
   - `export.js`: STL, 3MF and zip.
   - `model.js`: ballpark spring rate, travel and progressive curve.
   - `coupons.js`: the standard test coupon, sets and predictions.
+  - `calibration.js`: measured rate from readings, correction factor and
+    exponent.
   - `units.js`: unit conversions (N/mm, kgf/mm, lbf/in).
 - `data/materials.json`: the material table (editable).
 - `content/en.json`: all text shown on the page, editable without touching
@@ -241,6 +253,25 @@ cards, and inserts for stock coil springs. The full brief is in
 - `build.py`: inlines everything into `index.html` (`python3 build.py`,
   standard library only).
 - `test/`: `node --test test/`.
+
+## Assumptions, sources and contributing
+
+Every assumption behind the calculations, each with its published source or
+marked as our own judgement, is listed at the bottom of the page and in
+[ASSUMPTIONS.md](ASSUMPTIONS.md) (generated from `content/en.json` by
+`build.py`).
+
+Contributions are welcome: issues and pull requests. Especially useful:
+
+- **Coupon measurements:** print a set, measure it, and attach the JSON from
+  **Download measurements** to an issue. Say which printer, slicer and
+  filament brand you used.
+- **Sources:** better published values for gyroid exponents, filament
+  stiffness, or typical stock spring rates.
+- **Slicer checks:** confirm (or correct) the OrcaSlicer, PrusaSlicer and Cura
+  recipes.
+- **Code:** run `node --test test/` and `python3 build.py` before a pull
+  request.
 
 ## Credits
 

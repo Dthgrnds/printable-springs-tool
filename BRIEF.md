@@ -204,3 +204,13 @@ Hook now: pluggable measurement-source interface + versioned calibration schema.
   infill %; notches number them. The page predicts the kg for 1/2/3 mm. This
   is the Phase 3 "calibration coupon generator"; entering measurements and
   fitting is still Phase 3.
+- 2026-12-11 — Simple coupon calibration added ahead of Phase 3 (user's
+  request): readings per coupon → measured k (least squares through zero),
+  correction factor = geometric mean of measured/predicted (C only), measured
+  vs model exponent reported, optional correction of the spring rate with a
+  band of 2σ (at least 15 %). Readings are kept in localStorage and can be
+  downloaded as JSON (schema "lattice-spring-lab/coupon-measurements" v1).
+  The full Phase 3 calibration-library schema is still to do.
+- 2026-12-11 — "Assumptions and sources" section at the bottom of the page and
+  in ASSUMPTIONS.md (generated from content/en.json), for contributors. The
+  user is looking for contributors.

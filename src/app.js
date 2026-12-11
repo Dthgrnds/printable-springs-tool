@@ -167,7 +167,8 @@ function renderRate() {
   const { material: m, E } = C.materialE(spec, MATERIALS);
   const src = $("matSource");
   if (src) src.textContent = `${t("out.Es")}: ${C.fmt(E, E >= 100 ? 0 : 1)} MPa — ${m.EsSource}`;
-  const r = analysis.ok ? C.stackRate(spec, E) : null;
+  const corr = activeCorrection();
+  const r = analysis.ok ? C.stackRate(spec, E, corr) : null;
   if (!r) { $("rate").replaceChildren(el("p", { class: "note" }, t("export.blocked"))); return; }
   const kids = [el("div", { class: "bigrate" },
     el("span", { class: "main", title: info("out.k").short }, `≈ ${kFmt(r.k)} N/mm`),
@@ -194,13 +195,33 @@ function renderRate() {
   kids.push(el("div", { class: "kv" }, ...rows.flatMap(([a, b]) => [el("span", {}, a), el("b", {}, b)])));
   const fb = r.segments.map((s) => s.forceAtBottom);
   if (r.segments.length > 1 && Math.max(...fb) > 1.15 * Math.min(...fb)) kids.push(el("p", { class: "note", style: "margin:0" }, t("rate.bottomedNote")));
+  if (r.partlyCorrected) {
+    const [type, c] = Object.entries(corr)[0];
+    kids.push(el("ul", { class: "msgs" }, el("li", { class: "info" }, r.corrected ? t("rate.corrected", { f: C.fmt(c.factor, 2) }) : t("rate.partlyCorrected", { type: t("type." + type), f: C.fmt(c.factor, 2) }))));
+  }
   kids.push(el("p", { class: "note", style: "margin:0" }, t("rate.caveat")));
   $("rate").replaceChildren(...kids);
 }
 
 // ---- test coupons -------------------------------------------------------------
 const LS_COUPON = "lsl.coupons.v1";
-const coupon = { variable: "strut", values: C.COUPON_VARIABLES.strut.defaults.slice(), ...load(LS_COUPON, {}) };
+const coupon = { variable: "strut", values: C.COUPON_VARIABLES.strut.defaults.slice(), meas: {}, apply: true, ...load(LS_COUPON, {}) };
+const measKey = (v) => `${coupon.variable}|${v}|${spec.material}${spec.material === "tpu-shore" ? "@" + spec.shoreA : ""}`;
+// The correction from the measured coupons of the current set and material.
+function couponCalibration() {
+  const { E } = C.materialE(spec, MATERIALS);
+  const rows = coupon.values.map((v) => {
+    const p = C.couponPrediction(C.couponSpec(coupon.variable, v, spec), E);
+    const fit = C.fitRate(coupon.meas[measKey(v)] || []);
+    return { value: v, kPred: p ? p.k : null, kMeas: fit ? fit.k : null, n: fit ? fit.n : 0 };
+  });
+  return { rows, corr: C.couponCorrection(rows), type: C.COUPON_VARIABLES[coupon.variable].type };
+}
+function activeCorrection() {
+  if (!coupon.apply) return null;
+  const cal = couponCalibration();
+  return cal.corr ? { [cal.type]: { factor: cal.corr.factor, band: cal.corr.band } } : null;
+}
 let viewMode = "spring";
 const couponSpecs = () => coupon.values.map((v) => C.couponSpec(coupon.variable, v, spec));
 function renderCoupons() {
@@ -248,8 +269,64 @@ function renderCoupons() {
       ...rows),
     el("p", { class: "note", style: "margin:0" }, t("coupon.marks")),
     el("details", {}, el("summary", {}, t("coupon.protocolTitle")),
-      el("ol", { class: "protocol" }, ...TXT["coupon.protocol"].map((x) => el("li", {}, x))))].filter(Boolean));
+      el("ol", { class: "protocol" }, ...TXT["coupon.protocol"].map((x) => el("li", {}, x)))),
+    ...measurementBlock()].filter(Boolean));
   renderSlicer();
+}
+function measurementBlock() {
+  const cal = couponCalibration();
+  const numIn = (v, j, field) => {
+    const key = measKey(v), list = coupon.meas[key] || [];
+    const inp = el("input", { type: "number", step: "any", min: 0, value: list[j]?.[field] ?? "", "aria-label": `${t(field === "kg" ? "meas.load" : "meas.comp")} ${j + 1}`, style: "width:72px" });
+    inp.addEventListener("change", () => {
+      const arr = (coupon.meas[key] || []).slice();
+      arr[j] = { ...(arr[j] || {}), [field]: inp.value === "" ? null : Number(inp.value) };
+      coupon.meas[key] = arr;
+      couponChanged(); renderAnalysis();
+    });
+    return el("td", {}, inp);
+  };
+  const rows = cal.rows.map((r, i) => el("tr", {},
+    el("td", {}, `#${i + 1}`),
+    numIn(r.value, 0, "kg"), numIn(r.value, 0, "mm"), numIn(r.value, 1, "kg"), numIn(r.value, 1, "mm"),
+    el("td", {}, r.kMeas ? kFmt(r.kMeas) : "–"),
+    el("td", {}, r.kMeas && r.kPred ? "×" + C.fmt(r.kMeas / r.kPred, 2) : "–")));
+  const c = cal.corr;
+  const summary = [];
+  if (c) {
+    summary.push(el("li", { class: "info" }, t("meas.factor", { f: C.fmt(c.factor, 2), n: c.n, b: Math.round(100 * c.band) })));
+    if (c.sdLog != null) summary.push(el("li", { class: "info" }, t("meas.spread", { s: Math.round(100 * (Math.exp(2 * c.sdLog) - 1)) })));
+    if (c.nMeasured != null) summary.push(el("li", { class: Math.abs(c.nMeasured - c.nModel) > 0.5 ? "warn" : "info" },
+      t("meas.exponent", { m: C.fmt(c.nMeasured, 1), p: C.fmt(c.nModel, 1) }) + (Math.abs(c.nMeasured - c.nModel) > 0.5 ? " " + t("meas.exponentNote") : "")));
+  }
+  const apply = el("input", { type: "checkbox", id: "measApply" });
+  apply.checked = !!coupon.apply;
+  apply.addEventListener("change", () => { coupon.apply = apply.checked; couponChanged(); renderAnalysis(); });
+  return [
+    el("h3", { style: "margin-top:6px" }, t("meas.title")),
+    el("p", { class: "note", style: "margin:0" }, t("meas.intro")),
+    el("table", { class: "coupons" },
+      el("tr", {}, ...["Coupon", t("meas.load"), t("meas.comp"), t("meas.load"), t("meas.comp"), t("meas.k"), t("meas.ratio")].map((h) => el("th", {}, h))),
+      ...rows),
+    summary.length ? el("ul", { class: "msgs" }, ...summary) : el("p", { class: "note", style: "margin:0" }, t("meas.none")),
+    el("div", { class: "check" }, apply, el("label", { for: "measApply" }, el("b", {}, t("meas.apply")),
+      el("small", {}, t("meas.applyNote", { type: t("type." + cal.type) })))),
+    el("div", { class: "btns" },
+      el("button", { type: "button", onclick: downloadMeasurements }, t("meas.download")),
+      el("button", { type: "button", onclick: () => { if (!confirm(t("meas.clear") + "?")) return; coupon.values.forEach((v) => delete coupon.meas[measKey(v)]); couponChanged(); renderAnalysis(); } }, t("meas.clear"))),
+  ];
+}
+function downloadMeasurements() {
+  const cal = couponCalibration();
+  const { material: m, E } = C.materialE(spec, MATERIALS);
+  const out = {
+    schema: "lattice-spring-lab/coupon-measurements", version: 1, created: new Date().toISOString(),
+    coupon: C.COUPON, variable: coupon.variable, latticeType: cal.type,
+    material: { id: m.id, name: m.name, shoreA: m.fromShore ? spec.shoreA : undefined, E_MPa: E }, printer,
+    coupons: cal.rows.map((r, i) => ({ index: i + 1, value: r.value, readings: (coupon.meas[measKey(r.value)] || []).filter((p) => p && p.kg > 0 && p.mm > 0), kPredicted: r.kPred, kMeasured: r.kMeas })),
+    result: cal.corr,
+  };
+  download(new TextEncoder().encode(JSON.stringify(out, null, 2)), `coupon-measurements-${coupon.variable}-${m.id}.json`, "application/json");
 }
 function couponChanged() {
   try { localStorage.setItem(LS_COUPON, JSON.stringify(coupon)); } catch { /* private mode */ }
@@ -522,6 +599,23 @@ $("generate").addEventListener("click", build);
 
 function changed() { save(); renderAnalysis(); renderSamples(); scheduleBuild(); }
 function setViewSpring() { if (viewMode !== "spring") { viewMode = "spring"; framedFor = ""; renderCoupons(); } }
+
+// ---- assumptions and sources ---------------------------------------------------
+function renderAbout() {
+  const refs = TXT["about.refs"], order = [];
+  for (const it of TXT["about.items"]) for (const r of it.refs) if (!order.includes(r)) order.push(r);
+  const linkify = (txt) => txt.split(/(github\.com\/[\w./-]*[\w/])/).map((part, i) => i % 2 ? el("a", { href: "https://" + part.replace(/\.$/, ""), target: "_blank", rel: "noopener" }, part) : part);
+  $("about").replaceChildren(
+    el("h2", { id: "assumptions" }, t("about.title")),
+    el("p", { class: "note" }, t("about.intro")),
+    el("p", { class: "note" }, ...linkify(t("about.contribute"))),
+    el("div", { class: "items" }, ...TXT["about.items"].map((it) => el("div", {},
+      el("h3", {}, it.title),
+      el("p", {}, it.text, ...it.refs.map((r) => el("sup", {}, el("a", { href: `#ref-${r}` }, `[${order.indexOf(r) + 1}]`))))))),
+    el("h3", {}, "Sources"),
+    el("ol", { class: "refs" }, ...order.map((r) => el("li", { id: `ref-${r}` }, refs[r].cite, refs[r].url ? [" ", el("a", { href: refs[r].url, target: "_blank", rel: "noopener" }, refs[r].url)] : null))));
+}
+renderAbout();
 
 // Hook for the headless test scripts (camera placement); not used by the page.
 window.__lsl = { camera, controls, get spec() { return spec; }, setSpec };

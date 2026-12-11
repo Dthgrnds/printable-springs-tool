@@ -63,3 +63,18 @@ test("every sample lands in its typical stock range with its material", () => {
     assert.ok(r.travel > 0.2 * p.segments.reduce((a, s) => a + s.L, 0), `${f}: travel ${r.travel.toFixed(1)}`);
   }
 });
+
+test("calibration: rate through the origin, correction factor and exponent", async () => {
+  const { fitRate, couponCorrection } = await import("../core/calibration.js");
+  const { G } = await import("../core/units.js");
+  near(fitRate([{ kg: 1, mm: 2 }, { kg: 2, mm: 4 }]).k, G / 2, 1e-9, "k");
+  // measured = 0.5 × predicted everywhere, model k ∝ v³, measured too
+  const rows = [1, 1.5, 2].map((v) => ({ value: v, kPred: 10 * v ** 3, kMeas: 5 * v ** 3 }));
+  const c = couponCorrection(rows);
+  near(c.factor, 0.5, 1e-9, "factor"); near(c.nMeasured, 3, 1e-9, "n meas"); near(c.nModel, 3, 1e-9, "n model");
+  assert.equal(c.band, 0.15, "minimum band when the points agree");
+  const spec = { ...defaultSpec(), segments: [newSegment("rhombic")] };
+  const plain = stackRate(spec, 26), fixed = stackRate(spec, 26, { rhombic: { factor: 0.5, band: 0.15 } });
+  near(fixed.k, plain.k / 2, 1e-9, "corrected k"); assert.ok(fixed.corrected);
+  near(fixed.kHigh, fixed.k * 1.15, 1e-9, "narrower band");
+});

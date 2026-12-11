@@ -60,7 +60,7 @@ export const rhombic = {
 
   // E*/Es along the tube axis (Gibson & Ashby ch. 4, h = 0), with θ from the
   // circumferential direction as documented at the top of this file:
-  //   bending     E_b/Es = C·(w/l)^n · sin θ / cos³ θ     (G&A eq. 4.13: n = 3, C = 1)
+  //   bending     E_b/Es = C·(w/l)^n · sin θ / cos³ θ     (G&A ch. 4, E2* with h = 0: n = 3, C = 1)
   //   stretching  E_s/Es = (w/l) / (sin θ · cos θ)         (axial strain of the struts)
   // The two act in series: 1/E* = 1/E_b + 1/E_s. Calibration changes C and n
   // of the bending term only.

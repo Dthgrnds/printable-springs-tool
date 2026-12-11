@@ -22,7 +22,8 @@ export function materialE(spec, materials) {
   return { material: m, E: m.E_MPa };
 }
 
-export function segmentRate(spec, i, E) {
+// corr (optional): { [latticeTypeId]: { factor, band } } from coupon measurements.
+export function segmentRate(spec, i, E, corr = null) {
   const seg = spec.segments[i];
   const type = getType(seg.type);
   const common = { D_o: spec.D_o };
@@ -30,17 +31,18 @@ export function segmentRate(spec, i, E) {
   if (d.Lz <= 0) return null;
   const mod = type.modulus(seg, common, d);
   const area = Math.PI * d.Dm * seg.t_r;
-  const k = E * mod.ratio * area / d.Lz;
+  const c = corr?.[seg.type];
+  const k = E * mod.ratio * area / d.Lz * (c ? c.factor : 1);
   const strainD = Math.max(0, 1 - 1.4 * d.rhoRel);
   const travel = strainD * d.Lz;
-  return { k, Estar: E * mod.ratio, ratio: mod.ratio, terms: mod, area, Lz: d.Lz, rhoRel: d.rhoRel, strainD, travel, forceAtBottom: k * travel };
+  return { k, corrected: !!c, band: c ? c.band : UNCALIBRATED_BAND, Estar: E * mod.ratio, ratio: mod.ratio, terms: mod, area, Lz: d.Lz, rhoRel: d.rhoRel, strainD, travel, forceAtBottom: k * travel };
 }
 
 // Series stack. Returns the stack rate before any segment bottoms out, the
 // piecewise force–displacement curve (segments drop out as they bottom out:
 // a progressive curve) and the total usable travel.
-export function stackRate(spec, E) {
-  const segs = spec.segments.map((_, i) => segmentRate(spec, i, E));
+export function stackRate(spec, E, corr = null) {
+  const segs = spec.segments.map((_, i) => segmentRate(spec, i, E, corr));
   if (segs.some((s) => !s)) return null;
   const k = 1 / segs.reduce((a, s) => a + 1 / s.k, 0);
   const order = segs.map((s, i) => ({ i, F: s.forceAtBottom })).sort((a, b) => a.F - b.F);
@@ -53,5 +55,6 @@ export function stackRate(spec, E) {
     curve.push({ x, F, bottomed: i });
     active.delete(i);
   }
-  return { k, kLow: k * (1 - UNCALIBRATED_BAND), kHigh: k * (1 + UNCALIBRATED_BAND), segments: segs, curve, travel: x, forceAtBottom: F };
+  const band = Math.max(...segs.map((s) => s.band));
+  return { k, kLow: k * (1 - band), kHigh: k * (1 + band), band, corrected: segs.every((s) => s.corrected), partlyCorrected: segs.some((s) => s.corrected), segments: segs, curve, travel: x, forceAtBottom: F };
 }

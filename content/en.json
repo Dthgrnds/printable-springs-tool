@@ -3,11 +3,9 @@
     "version": 1,
     "note": "All user-facing text. Keys are referenced from code; {placeholders} are filled with formatted values. Phase 1: names, one-liners and warnings. Phase 2 adds physics / increase / math / glossary to each parameter."
   },
-
   "app.title": "Lattice-spring lab",
   "app.tagline": "Design, print and calibrate 3D-printed lattice compression springs.",
   "app.safety": "Experimental. A printed spring that fails in a vehicle can cause loss of control. Inspect it often and track its free length over time.",
-
   "section.samples": "Start from a sample spring",
   "samples.dims": "Ø {D} × {L} mm",
   "samples.note": "Sizes are typical for each use, and each sample is tuned so its ballpark rate lands in the range of a typical stock spring for that use.",
@@ -15,6 +13,23 @@
   "view.grid": "Grid: 10 mm squares",
   "section.spring": "Spring",
   "section.coupons": "Test coupons",
+  "meas.title": "Your measurements",
+  "meas.intro": "Enter one or two readings per coupon: the load on it and how much it compressed. The page fits a straight line through zero and compares it with the prediction.",
+  "meas.load": "Load kg",
+  "meas.comp": "Compression mm",
+  "meas.k": "Measured k",
+  "meas.ratio": "Measured ÷ predicted",
+  "meas.factor": "Your coupons are ×{f} the model's prediction (from {n} coupon(s)), so the spring's rate is corrected by this factor and its range narrows to ±{b} %.",
+  "meas.spread": "The coupons agree within ±{s} % after correction.",
+  "meas.exponent": "How fast stiffness grows: measured k ∝ value^{m}; the model says k ∝ value^{p}.",
+  "meas.exponentNote": "A clearly different exponent means the model's shape is off for your prints, not only its scale. That is worth reporting: it is what the full calibration (Phase 3) will fit.",
+  "meas.apply": "Correct my spring's rate with these measurements",
+  "meas.applyNote": "Applies to segments of the same type as the coupons (here: {type}) in the same material. It assumes your spring's lattice behaves like the coupon's; the closer its cells and angle are to the coupon's, the better that holds.",
+  "meas.clear": "Clear measurements",
+  "meas.download": "Download measurements (JSON)",
+  "meas.none": "No readings yet.",
+  "rate.corrected": "Corrected with your coupon measurements (×{f}).",
+  "rate.partlyCorrected": "Only the {type} segments are corrected with your coupon measurements (×{f}); the others still use the uncalibrated model.",
   "coupon.intro": "Short, wide test rings (Ø 40 × 24 mm) that stand on a table without tipping or buckling, so you need no jig. Print a set that varies one thing, press each one, and compare with the prediction. They are quick to print, and every coupon has the same shape, so your results compare with each other and with other people's.",
   "coupon.variable": "Vary",
   "coupon.var.strut": "Strut width (rhombic lattice)",
@@ -41,7 +56,7 @@
     "Write down the material, nozzle, layer height, line width, temperature and flow. The calibration page (Phase 3) will use them to correct the model."
   ],
   "section.rate": "Ballpark spring rate",
-  "rate.caveat": "A first estimate from the Gibson–Ashby lattice model and the filament's datasheet stiffness. Printed lattices often come out softer than the datasheet suggests; treat it as ±50 % until you calibrate (Phase 3).",
+  "rate.caveat": "A first estimate from the Gibson–Ashby lattice model and the filament's datasheet stiffness. Printed lattices often come out softer than the datasheet suggests; treat it as ±50 % until you measure a few test coupons (below).",
   "rate.range": "likely {lo}–{hi} N/mm",
   "rate.travel": "Travel before the lattice packs solid",
   "rate.forceAtBottom": "Force at that point",
@@ -51,45 +66,149 @@
   "rate.below": "softer than typical",
   "rate.above": "stiffer than typical",
   "rate.bottomedNote": "Segments bottom out one by one (softest first), so the stack gets stiffer towards the end of its travel.",
-  "param.material": { "name": "Material", "unit": "", "short": "The filament. Its stiffness (Young's modulus) scales the spring rate directly: twice as stiff a filament, twice the rate." },
-  "param.shoreA": { "name": "Shore A hardness", "unit": "A", "short": "From the filament's label. Converted to a stiffness with Gent's formula (good for about 40–90A)." },
-  "out.Es": { "name": "Filament stiffness used", "unit": "MPa", "short": "Young's modulus of the solid filament." },
-  "out.k": { "name": "Spring rate", "unit": "N/mm", "short": "Force needed per millimetre of compression." },
+  "param.material": {
+    "name": "Material",
+    "unit": "",
+    "short": "The filament. Its stiffness (Young's modulus) scales the spring rate directly: twice as stiff a filament, twice the rate."
+  },
+  "param.shoreA": {
+    "name": "Shore A hardness",
+    "unit": "A",
+    "short": "From the filament's label. Converted to a stiffness with Gent's formula (good for about 40–90A)."
+  },
+  "out.Es": {
+    "name": "Filament stiffness used",
+    "unit": "MPa",
+    "short": "Young's modulus of the solid filament."
+  },
+  "out.k": {
+    "name": "Spring rate",
+    "unit": "N/mm",
+    "short": "Force needed per millimetre of compression."
+  },
   "section.segments": "Segments",
   "section.printer": "Printer",
   "section.checks": "Checks",
   "section.export": "Export",
   "section.slicer": "Slicer settings",
   "section.presets": "Presets",
-
-  "param.D_o": { "name": "Outer diameter", "unit": "mm", "short": "Outside diameter of the tube. Shared by all segments." },
-  "param.guided": { "name": "Guided", "unit": "", "short": "Tick if the spring runs inside a tube or over a rod, which stops it from bowing sideways." },
-  "param.interlock": { "name": "Twist-lock between segments", "unit": "", "short": "A bayonet joint in the end rings: push together, twist to lock. Centres the segments; adds no stiffness." },
-  "param.type": { "name": "Type", "unit": "", "short": "Rhombic: the tool builds the lattice. Slicer infill: the tool exports a solid tube and your slicer fills it." },
-  "param.t_r": { "name": "Wall thickness", "unit": "mm", "short": "Radial thickness of the tube wall (the lattice)." },
-  "param.L": { "name": "Length", "unit": "mm", "short": "Free length of this segment, end rings included." },
-  "param.ringBottom": { "name": "Bottom ring", "unit": "mm", "short": "Height of the solid ring at the bottom end." },
-  "param.ringTop": { "name": "Top ring", "unit": "mm", "short": "Height of the solid ring at the top end." },
-  "param.cells": { "name": "Cells around", "unit": "", "short": "How many diamond cells go around the tube." },
-  "param.theta": { "name": "Strut angle", "unit": "°", "short": "Angle of the struts from the circumferential direction (0° = around the tube, 90° = along it)." },
-  "param.strut": { "name": "Strut width", "unit": "mm", "short": "Width of each diagonal bar, measured across the bar at the mean diameter." },
-  "param.infill": { "name": "Infill", "unit": "%", "short": "Infill density you set in the slicer; roughly the fraction of the wall that is plastic." },
-  "param.nozzle": { "name": "Nozzle", "unit": "mm", "short": "Nozzle diameter." },
-  "param.lineWidth": { "name": "Line width", "unit": "mm", "short": "Extrusion line width in your slicer profile." },
-  "param.layer": { "name": "Layer height", "unit": "mm", "short": "Layer height in your slicer profile." },
-  "param.overhangLimit": { "name": "Overhang limit", "unit": "°", "short": "Shallowest angle from the bed your printer handles without support." },
-
-  "out.thetaActual": { "name": "Actual strut angle", "unit": "°", "short": "The angle after fitting whole rows of cells between the rings." },
-  "out.rows": { "name": "Rows of cells", "unit": "", "short": "Whole cells along the lattice part." },
-  "out.l": { "name": "Strut length", "unit": "mm", "short": "Node to node." },
-  "out.wOverL": { "name": "Slenderness w/l", "unit": "", "short": "Strut width over strut length. Stiffness depends on it very strongly." },
-  "out.rhoRel": { "name": "Relative density", "unit": "", "short": "Fraction of the wall that is plastic." },
-  "out.Lz": { "name": "Lattice length", "unit": "mm", "short": "Length between the end rings: the part that springs." },
-  "out.totalLength": { "name": "Stack free length", "unit": "mm", "short": "All segments together." },
-
+  "param.D_o": {
+    "name": "Outer diameter",
+    "unit": "mm",
+    "short": "Outside diameter of the tube. Shared by all segments."
+  },
+  "param.guided": {
+    "name": "Guided",
+    "unit": "",
+    "short": "Tick if the spring runs inside a tube or over a rod, which stops it from bowing sideways."
+  },
+  "param.interlock": {
+    "name": "Twist-lock between segments",
+    "unit": "",
+    "short": "A bayonet joint in the end rings: push together, twist to lock. Centres the segments; adds no stiffness."
+  },
+  "param.type": {
+    "name": "Type",
+    "unit": "",
+    "short": "Rhombic: the tool builds the lattice. Slicer infill: the tool exports a solid tube and your slicer fills it."
+  },
+  "param.t_r": {
+    "name": "Wall thickness",
+    "unit": "mm",
+    "short": "Radial thickness of the tube wall (the lattice)."
+  },
+  "param.L": {
+    "name": "Length",
+    "unit": "mm",
+    "short": "Free length of this segment, end rings included."
+  },
+  "param.ringBottom": {
+    "name": "Bottom ring",
+    "unit": "mm",
+    "short": "Height of the solid ring at the bottom end."
+  },
+  "param.ringTop": {
+    "name": "Top ring",
+    "unit": "mm",
+    "short": "Height of the solid ring at the top end."
+  },
+  "param.cells": {
+    "name": "Cells around",
+    "unit": "",
+    "short": "How many diamond cells go around the tube."
+  },
+  "param.theta": {
+    "name": "Strut angle",
+    "unit": "°",
+    "short": "Angle of the struts from the circumferential direction (0° = around the tube, 90° = along it)."
+  },
+  "param.strut": {
+    "name": "Strut width",
+    "unit": "mm",
+    "short": "Width of each diagonal bar, measured across the bar at the mean diameter."
+  },
+  "param.infill": {
+    "name": "Infill",
+    "unit": "%",
+    "short": "Infill density you set in the slicer; roughly the fraction of the wall that is plastic."
+  },
+  "param.nozzle": {
+    "name": "Nozzle",
+    "unit": "mm",
+    "short": "Nozzle diameter."
+  },
+  "param.lineWidth": {
+    "name": "Line width",
+    "unit": "mm",
+    "short": "Extrusion line width in your slicer profile."
+  },
+  "param.layer": {
+    "name": "Layer height",
+    "unit": "mm",
+    "short": "Layer height in your slicer profile."
+  },
+  "param.overhangLimit": {
+    "name": "Overhang limit",
+    "unit": "°",
+    "short": "Shallowest angle from the bed your printer handles without support."
+  },
+  "out.thetaActual": {
+    "name": "Actual strut angle",
+    "unit": "°",
+    "short": "The angle after fitting whole rows of cells between the rings."
+  },
+  "out.rows": {
+    "name": "Rows of cells",
+    "unit": "",
+    "short": "Whole cells along the lattice part."
+  },
+  "out.l": {
+    "name": "Strut length",
+    "unit": "mm",
+    "short": "Node to node."
+  },
+  "out.wOverL": {
+    "name": "Slenderness w/l",
+    "unit": "",
+    "short": "Strut width over strut length. Stiffness depends on it very strongly."
+  },
+  "out.rhoRel": {
+    "name": "Relative density",
+    "unit": "",
+    "short": "Fraction of the wall that is plastic."
+  },
+  "out.Lz": {
+    "name": "Lattice length",
+    "unit": "mm",
+    "short": "Length between the end rings: the part that springs."
+  },
+  "out.totalLength": {
+    "name": "Stack free length",
+    "unit": "mm",
+    "short": "All segments together."
+  },
   "type.rhombic": "Rhombic lattice (generated)",
   "type.infill:gyroid": "Slicer infill: gyroid",
-
   "warn.noLatticeZone": "The end rings take up the whole length: there is nothing left to spring.",
   "warn.strutsFillCell": "Struts of {w} mm fill the cells completely: use fewer cells or thinner struts.",
   "warn.strutThin": "Strut width {w} mm is less than 2 × the nozzle ({n} mm). It may print as a single wobbly line.",
@@ -103,25 +222,149 @@
   "warn.infillCoarse": "At {pct} % infill the slicer's pattern is coarser than the {t} mm wall. Some layers may have almost no lines inside it.",
   "info.thetaSnapped": "Strut angle set to {got}° (asked {want}°) so that {rows} whole rows fit between the rings.",
   "info.outOfPlane": "Struts ({w} mm) are wider than the wall is thick ({t} mm). They may bend inward/outward rather than in the wall, which the rate model does not cover.",
-
   "slicer.intro": "This segment is a solid tube in the file. Your slicer turns it into a lattice: no walls, no top or bottom skins, just infill, except in the end rings.",
   "slicer.global": "Settings for the whole object",
   "slicer.rings": "End rings (solid)",
   "slicer.ringHeights": "Ring ranges: 0–{b} mm and {t0}–{t1} mm.",
   "slicer.untested": "These recipes follow each slicer's menus as documented; not yet confirmed by test prints in every slicer.",
-
   "export.generate": "Generate model",
   "export.stl": "STL (zip, one file per segment)",
   "export.3mf": "3MF (one object per segment)",
   "export.note3mf": "In the 3MF each segment is its own object, so you can give each a different filament or colour in the slicer.",
   "export.stale": "The settings changed since the model was built. Press Generate to update it.",
   "export.blocked": "Fix the errors above first.",
-
   "preset.save": "Save preset (JSON)",
   "preset.load": "Load preset",
   "preset.reset": "Reset",
-
   "level.error": "Error",
   "level.warn": "Warning",
-  "level.info": "Note"
+  "level.info": "Note",
+  "about.title": "Assumptions and sources",
+  "about.intro": "Everything this tool calculates rests on the assumptions below. Each one says where it comes from: a published source, a datasheet, or our own judgement where nothing better was found. Corrections, better sources and measured data are very welcome.",
+  "about.contribute": "Contribute: open an issue or pull request at github.com/Dthgrnds/printable-springs-tool. Especially useful: coupon measurements (use “Download measurements”), sourced stock spring rates, and confirmation that the slicer recipes work in each slicer.",
+  "about.items": [
+    {
+      "title": "Units",
+      "text": "Millimetres, newtons, N/mm and MPa (= N/mm²) internally. kgf/mm = N/mm ÷ 9.80665; lbf/in = N/mm × 25.4 ÷ 4.44822. A load in kg is turned into newtons with standard gravity, 9.80665 m/s².",
+      "refs": []
+    },
+    {
+      "title": "The tube wall as a flat sheet",
+      "text": "The lattice wall is unrolled into a flat cellular sheet of width π·D_mean (D_mean = D_o − t_r), thickness t_r and lattice length Lz (between the end rings). Then k = E*·π·D_mean·t_r / Lz, where E* is the sheet's effective modulus along the tube axis. This ignores the curvature of the wall, so it is best when t_r is small compared with D_o and there are many cells around. The end rings count as rigid.",
+      "refs": [
+        "ga"
+      ]
+    },
+    {
+      "title": "Rhombic lattice stiffness",
+      "text": "The rhombic sheet is Gibson & Ashby's honeycomb with no vertical walls (h = 0): two families of struts at angle θ from the circumferential direction, of in-plane width w and length l (node to node), loaded along the tube axis. Bending of the struts, with rigid nodes, gives E*/Es = (w/l)³·sin θ / cos³ θ. Axial stretching of the struts, (w/l)/(sin θ·cos θ), is added in series; without it the stiffness would grow without limit as θ nears 90°. Not modelled: out-of-plane (radial) bending of the struts (a note appears when w > t_r), the extra material where struts overlap at the nodes, and the extra stiffness of short lattices held by their end rings. Calibration multiplies the bending term by C and can change its exponent n (default 3).",
+      "refs": [
+        "ga"
+      ]
+    },
+    {
+      "title": "Slicer infill (gyroid) stiffness",
+      "text": "E*/Es = C·ρ^n with ρ, the relative density, taken as the slicer's infill fraction. The defaults n = 2, C = 1 are the open-cell foam law for bending-dominated cellular solids. Printed gyroid lattices have been observed to deform by bending, which supports a bending law, but published exponents for printed gyroids span about 1.5–2.5, and slicers differ in how the infill % relates to the true solid fraction. Treat the defaults as rough until calibrated.",
+      "refs": [
+        "ga",
+        "maskery"
+      ]
+    },
+    {
+      "title": "Travel before the lattice packs solid",
+      "text": "A lattice stops acting as a spring when its struts start touching. The strain at which that happens is taken as ε_D ≈ 1 − 1.4·ρ, an empirical rule for foams. Applying it to a rhombic lattice is an approximation.",
+      "refs": [
+        "ga"
+      ]
+    },
+    {
+      "title": "Stacks of segments",
+      "text": "Segments are springs in series: 1/k = Σ 1/k_i. Each segment is linear until it packs solid, at force k_i × travel_i. Beyond that it is treated as rigid, so the stack's curve is piecewise linear and gets stiffer as segments bottom out (a progressive spring). Nested tubes (planned) act in parallel: k = Σ k_i.",
+      "refs": []
+    },
+    {
+      "title": "Filament stiffness",
+      "text": "Es is the tensile modulus from the filament's datasheet. Datasheets measure solid test bars, often printed in the X–Y plane. Printed lattices are usually softer because of layer bonding, under-extrusion, voids and rounded nodes, and TPU is non-linear, so the small-strain value is used. When only a Shore A hardness is known, Es comes from Gent's relation, meant for roughly 40–90A; above 90A it overestimates (95A gives about 44 MPa against 26–34 MPa on TPU 95A datasheets).",
+      "refs": [
+        "gent",
+        "ninjatek",
+        "polymaker"
+      ]
+    },
+    {
+      "title": "Uncertainty and calibration",
+      "text": "The ±50 % band on an uncalibrated estimate is a judgement, not a derived figure. Coupon calibration takes the geometric mean of measured ÷ predicted over the coupons as a correction factor, which corrects the model's constant C only. The exponent is reported, not changed. After correction the band is 2σ of the coupons' log ratios, at least ±15 %, or ±30 % from a single coupon (also judgements). Moving a correction from coupons to a spring assumes the spring's lattice behaves like the coupon's.",
+      "refs": []
+    },
+    {
+      "title": "Test coupon protocol",
+      "text": "Elastomers are stiffer on their first loading and soften over the first few cycles (the Mullins effect), so coupons are squeezed 3–5 times before measuring. They also creep, so the height is read after a fixed wait (about 10 s). The measured rate is a least-squares line through zero. Coupons are short (two rows of cells), so their end rings may stiffen them more than the model assumes. Calibration with coupons absorbs this, but only for lattices of a similar shape.",
+      "refs": [
+        "diani"
+      ]
+    },
+    {
+      "title": "Buckling warning",
+      "text": "An unguided spring more than about 2.5 × longer than its diameter gets a buckling warning. This is borrowed from the stability rule for steel coil compression springs (free length below about 2.63·D/α, α depending on how the ends are held). It has not been checked for lattice tubes.",
+      "refs": [
+        "shigley"
+      ]
+    },
+    {
+      "title": "Vibration isolation (anti-vibration foot sample)",
+      "text": "A mass m on a spring of rate k has the natural frequency f_n = (1/2π)·√(k/m). The mount transmits less vibration than it receives only above √2·f_n, so a soft foot (a low f_n) isolates more.",
+      "refs": [
+        "rao"
+      ]
+    },
+    {
+      "title": "Sample springs and typical stock rates",
+      "text": "The sizes and typical stock rates on the sample cards come from general knowledge of common spring catalogues, not from a cited source. They are ballpark figures meant to give a feel for scale. Sourced figures are welcome.",
+      "refs": []
+    },
+    {
+      "title": "Printability rules",
+      "text": "Struts narrower than 2 × the nozzle diameter, and overhangs shallower than about 45° from the bed, are common FDM rules of thumb. The twist-lock uses 0.3 mm clearance, a typical FDM fit allowance; it has not been tested.",
+      "refs": []
+    },
+    {
+      "title": "Not modelled",
+      "text": "Temperature (stiffness falls as TPU warms, and rigid plastics soften sharply above their glass transition), loading rate and viscoelasticity, hysteresis and the heat it produces, creep and permanent set, fatigue, large-deflection non-linearity, buckling of individual struts, and friction at the ends.",
+      "refs": []
+    }
+  ],
+  "about.refs": {
+    "ga": {
+      "cite": "Gibson, L. J. & Ashby, M. F. (1997). Cellular Solids: Structure and Properties, 2nd ed. Cambridge University Press. Ch. 4 (honeycombs, in-plane properties), ch. 5 (foams: modulus and densification).",
+      "url": ""
+    },
+    "maskery": {
+      "cite": "Maskery, I. et al. (2018). Insights into the mechanical properties of several triply periodic minimal surface lattice structures made by polymer additive manufacturing. Polymer 152, 62–71.",
+      "url": "https://nottingham-repository.worktribe.com/output/900169"
+    },
+    "gent": {
+      "cite": "Gent, A. N. (1958). On the relation between indentation hardness and Young's modulus. Rubber Chemistry and Technology 31(4), 896–906. doi:10.5254/1.3542351",
+      "url": "https://doi.org/10.5254/1.3542351"
+    },
+    "diani": {
+      "cite": "Diani, J., Fayolle, B. & Gilormini, P. (2009). A review on the Mullins effect. European Polymer Journal 45(3), 601–612. doi:10.1016/j.eurpolymj.2008.11.017",
+      "url": "https://hal.archives-ouvertes.fr/hal-00773015v1"
+    },
+    "shigley": {
+      "cite": "Budynas, R. G. & Nisbett, J. K. Shigley's Mechanical Engineering Design. McGraw-Hill. Chapter on mechanical springs: stability (buckling) of compression springs.",
+      "url": ""
+    },
+    "rao": {
+      "cite": "Rao, S. S. Mechanical Vibrations. Pearson. Vibration isolation and transmissibility.",
+      "url": ""
+    },
+    "ninjatek": {
+      "cite": "NinjaTek technical specifications (NinjaFlex 85A, Cheetah 95A, Armadillo 75D).",
+      "url": "https://ninjatek.com/support/technical-specs/"
+    },
+    "polymaker": {
+      "cite": "Polymaker PolyFlex TPU95 technical data sheet, V5.4.",
+      "url": "https://polymaker.com/wp-content/uploads/lana-downloads/PolyFlex-TPU95_TDS_EN_V5.4.pdf"
+    }
+  }
 }
