@@ -2,9 +2,30 @@
   "version": 1,
   "sample": true,
   "name": "Mountain-bike rear coil shock spring",
-  "description": "Short and fat: it slides over the shock body, which guides it. Bicycle coil shock springs have about 36–38 mm inside diameter, about 55–60 mm outside, and are 120–170 mm long depending on the stroke.",
-  "D_o": 54, "guided": true, "interlock": false,
+  "description": "Short and fat: it slides over the shock body, which guides it. Bicycle coil shock springs have about 36–38 mm inside diameter, about 55–60 mm outside, and are 120–170 mm long depending on the stroke. Far too stiff for TPU 95A at this size, so this one is TPU 75D.",
+  "D_o": 54,
+  "guided": true,
+  "interlock": false,
   "segments": [
-    { "type": "rhombic", "t_r": 7, "L": 150, "ringBottom": 4, "ringTop": 4, "params": { "cells": 12, "theta": 55, "strut": 2.6 } }
-  ]
+    {
+      "type": "rhombic",
+      "t_r": 7,
+      "L": 150,
+      "ringBottom": 4,
+      "ringTop": 4,
+      "params": {
+        "cells": 10,
+        "theta": 65,
+        "strut": 2.3
+      }
+    }
+  ],
+  "material": "tpu-75d",
+  "typical": {
+    "rate": [
+      52,
+      105
+    ],
+    "text": "Mountain-bike coil springs: about 300–600 lbf/in (52–105 N/mm), chosen by rider weight."
+  }
 }

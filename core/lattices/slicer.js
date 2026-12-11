@@ -83,6 +83,12 @@ export function makeInfillType(pattern) {
       };
     },
 
+    // E*/Es = C·ρ_rel^n (Gibson & Ashby open-cell foam; n = 2, C = 1 are
+    // rough guesses for printed gyroid; published exponents span ~1.5–2.5).
+    modulus(seg, common, d, fit = INFILL_PATTERNS[pattern].defaultFit) {
+      return { ratio: fit.C * d.rhoRel ** fit.n };
+    },
+
     checks(seg, common, printer, d) {
       const out = [];
       if (d.Lz <= 0) out.push({ level: "error", key: "warn.noLatticeZone" });

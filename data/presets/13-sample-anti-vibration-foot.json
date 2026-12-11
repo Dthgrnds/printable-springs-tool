@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "sample": true,
+  "name": "Anti-vibration foot",
+  "description": "Short and squat, standing free under a machine: a washing machine, compressor, fan or 3D printer. Slicer gyroid infill, so the slicer makes the lattice. A soft foot isolates vibration above about 1.4 × its natural frequency; a 10 kg machine on four feet of ~10 N/mm sits near 10 Hz.",
+  "D_o": 50,
+  "guided": false,
+  "interlock": false,
+  "material": "tpu-95a",
+  "segments": [
+    {
+      "type": "infill:gyroid",
+      "t_r": 6,
+      "L": 25,
+      "ringBottom": 3,
+      "ringTop": 3,
+      "params": {
+        "infill": 10
+      }
+    }
+  ],
+  "typical": {
+    "rate": [
+      6,
+      14
+    ],
+    "text": "For a 10 kg machine on four feet at 8–12 Hz: about 6–14 N/mm per foot (k = m·(2πf)²)."
+  }
+}

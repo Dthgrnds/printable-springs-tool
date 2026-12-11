@@ -35,20 +35,65 @@ experiment cards come in the next phases (see [Status](#status)).
 
 ## Sample springs
 
-Three samples across the top of the page give a feel for what size a spring
-for a given job is. Each card shows the outer diameter, length and bore, and
-the 3D view puts an AA battery and a 10 mm grid next to the spring for scale.
+Four samples across the top of the page give a feel for what size and rate a
+spring for a given job has. Each card shows the outer diameter, length, bore
+and ballpark rate. The 3D view puts an AA battery and a 10 mm grid next to the
+spring for scale. Each sample is tuned so that its ballpark rate falls inside
+the typical range for a stock spring for that use.
 
-| Sample | Size | Why that size |
+| Sample | Size | Material | Ballpark | Typical stock spring |
+|---|---|---|---|---|
+| Moped / small motorcycle fork | Ø 25 × 280 mm, 2 segments, bore 16.6 | TPU 75D | ≈ 5.0 N/mm | 4–7 N/mm |
+| 1/8 RC off-road shock | Ø 21 × 70 mm, bore 17 | TPU 95A | ≈ 1.0 N/mm | 0.7–1.4 N/mm |
+| Mountain-bike rear coil shock | Ø 54 × 150 mm, bore 40 | TPU 75D | ≈ 74 N/mm | 52–105 N/mm (300–600 lbf/in) |
+| Anti-vibration foot (gyroid infill) | Ø 50 × 25 mm, bore 38 | TPU 95A | ≈ 11 N/mm | 6–14 N/mm per foot, for a 10 kg machine on four feet at 8–12 Hz |
+
+There is a lesson in the materials column. At fork and bike-shock sizes, TPU
+95A cannot reach a stock rate and still leave travel: the lattice would have
+to be nearly solid. A stiffer filament (TPU 75D) gets there with an open
+lattice.
+
+The page opens on a 40 mm rhombic test tube. The Presets menu also has a
+gyroid test tube of the same size and a two-stage stack.
+
+## Ballpark spring rate
+
+The rate panel shows an estimate in N/mm, kgf/mm and lbf/in, with a ±50 %
+range. Next to it is the travel before the lattice packs solid, and the force
+at that point. When the spec comes from a sample, a log-scale bar compares the
+design with the typical stock range.
+
+How it is worked out: the tube wall is unrolled into a flat lattice sheet
+(width π·D_mean, thickness t_r, lattice length Lz; the end rings count as
+rigid), and
+
+    k = E* · π · D_mean · t_r / Lz
+
+- **Rhombic:** E*/Es is struts bending, (w/l)³ · sin θ / cos³ θ (Gibson &
+  Ashby, *Cellular Solids* ch. 4, with no vertical walls), in series with the
+  struts stretching, (w/l) / (sin θ cos θ). θ is measured from the
+  circumferential direction.
+- **Gyroid infill:** E*/Es = ρ², taking ρ as the infill fraction (the open-cell
+  foam law; published exponents for gyroid run from about 1.5 to 2.5).
+- Segments in series: 1/k = Σ 1/k_i. A segment packs solid at a strain of about
+  1 − 1.4·ρ. In a stack the soft segments bottom out first, so the curve is
+  progressive.
+
+**Materials** (`data/materials.json`; the stiffness of the solid filament,
+rough, to be calibrated):
+
+| Material | Es | Source |
 |---|---|---|
-| Moped / small motorcycle fork | Ø 25 × 280 mm, 2 segments, bore 16.6 | Long and slender, inside the fork tube around the damper rod; split in two with the twist-lock so each part fits ~220 mm of printer height |
-| 1/8 RC off-road shock | Ø 21 × 70 mm, bore 17 | Short and small, over the shock body |
-| Mountain-bike rear coil shock | Ø 54 × 150 mm, bore 40 | Short and fat, over the shock body |
+| TPU 85A | 12 MPa | NinjaFlex datasheet |
+| TPU 95A | 26 MPa | NinjaTek Cheetah datasheet; Polymaker PolyFlex TPU95 lists 29–34 MPa |
+| TPU by Shore A | Gent's formula | good for about 40–90A; overshoots above 90A (95A → 44 MPa) |
+| TPU 75D | 396 MPa | NinjaTek Armadillo datasheet |
+| PETG | 2000 MPa | typical datasheets, 1.5–2.1 GPa |
+| PLA | 3000 MPa | typical datasheets, 2.3–3.5 GPa |
 
-The sizes follow typical stock springs for each use. The stiffness is not
-tuned yet: the rate estimator comes in Phase 2. The page opens on a 40 mm
-rhombic test tube; the Presets menu also has a gyroid test tube of the same
-size and a two-stage stack.
+These are datasheet values for solid test bars. Printed lattices are usually
+softer (layer bonding, under-extrusion, rounded nodes), so treat the estimate
+as ±50 % until calibrated. Calibration comes in Phase 3.
 
 ## Two kinds of spring
 
@@ -111,13 +156,13 @@ support.
   spec as JSON.
 - **3MF:** one object per segment, named, so you can give each segment its own
   filament or colour in the slicer.
-- **Presets:** save the spec as JSON and load it again. Three samples and three
+- **Presets:** save the spec as JSON and load it again. Four samples and three
   test presets are built in.
 
 ## Status
 
-Phase 1 (generator) of four. Still to come: the spring-rate estimator and
-force–displacement curve with an uncertainty band, explanations for every
+Phase 1 (generator) of four, plus a first cut of the Phase 2 rate estimator.
+Still to come: the force–displacement plot, explanations for every
 parameter, the material table, the calibration loop and library, experiment
 cards, and inserts for stock coil springs. The full brief is in
 [BRIEF.md](BRIEF.md), the design in [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -133,11 +178,15 @@ cards, and inserts for stock coil springs. The full brief is in
   aligned with the slots.
 - The 3MF opens in OrcaSlicer 2.5 as separate, manifold objects; the zip and
   3MF pass `unzip -t`.
-- Build time: up to about 0.6 s for a two-segment lattice stack.
+- Rate model: unit tests against hand calculations (θ = 45°, w/l = 0.1 →
+  E*/Es = 1/505; the gyroid tube's k worked out by hand; series stacking;
+  Gent's formula at 85A and 90A).
+- Build time: up to about 1.4 s for the 280 mm two-segment fork sample.
 
 **Untested**
 
-- No spring from this tool has been printed yet.
+- No spring from this tool has been printed or measured yet, so the rate
+  estimates are unchecked against reality.
 - The twist-lock clearance (0.3 mm) has not been tried on a print.
 - The slicer recipes follow each slicer's menus but have not been sliced and
   printed in each slicer.
@@ -150,7 +199,9 @@ cards, and inserts for stock coil springs. The full brief is in
   - `spec.js`: the spring spec, defaults and checks.
   - `geometry.js`: segments, end rings and twist-lock, on manifold-3d.
   - `export.js`: STL, 3MF and zip.
+  - `model.js`: ballpark spring rate, travel and progressive curve.
   - `units.js`: unit conversions (N/mm, kgf/mm, lbf/in).
+- `data/materials.json`: the material table (editable).
 - `content/en.json`: all text shown on the page, editable without touching
   code.
 - `data/presets/`: built-in presets, in the same JSON the Save button writes.

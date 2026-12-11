@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "note": "Starting values only: rough — calibrate. E_MPa is the datasheet tensile modulus of the filament; a printed lattice is usually softer than the datasheet suggests.",
+  "materials": [
+    { "id": "tpu-95a", "name": "TPU 95A", "brand": "generic", "shore": "95A", "class": "elastomer", "E_MPa": 26,
+      "EsSource": "NinjaTek Cheetah 95A datasheet, 26 MPa (ASTM D638); Polymaker PolyFlex TPU95 lists 29–34 MPa. Rough — calibrate.",
+      "Tg_C": -30, "hdt_C": null, "maxService_C": 60, "notes": "The most common flexible filament; prints on most printers." },
+    { "id": "tpu-85a", "name": "TPU 85A", "brand": "generic", "shore": "85A", "class": "elastomer", "E_MPa": 12,
+      "EsSource": "NinjaTek NinjaFlex 85A datasheet, 12 MPa (ASTM D638). Rough — calibrate.",
+      "Tg_C": -35, "hdt_C": null, "maxService_C": 55, "notes": "Softer and harder to print; needs a direct-drive extruder." },
+    { "id": "tpu-shore", "name": "TPU, by Shore A hardness", "brand": "", "shore": "custom", "class": "elastomer", "fromShore": true, "shoreDefault": 90,
+      "EsSource": "Estimated from Shore A by Gent's relation; meant for ~40–90A, overshoots above 90A. Rough — calibrate.",
+      "Tg_C": -30, "hdt_C": null, "maxService_C": 55, "notes": "Use when your filament lists only its Shore hardness." },
+    { "id": "tpu-75d", "name": "TPU 75D (semi-rigid)", "brand": "generic", "shore": "75D", "class": "elastomer", "E_MPa": 396,
+      "EsSource": "NinjaTek Armadillo 75D datasheet, 396 MPa. Rough — calibrate.",
+      "Tg_C": -20, "hdt_C": null, "maxService_C": 60, "notes": "Much stiffer than 95A TPU, still tough." },
+    { "id": "petg", "name": "PETG", "brand": "generic", "shore": "", "class": "rigid", "E_MPa": 2000,
+      "EsSource": "Typical PETG filament datasheets, about 1.5–2.1 GPa. Rough — calibrate.",
+      "Tg_C": 80, "hdt_C": 70, "maxService_C": 65, "notes": "Rigid: a lattice spring in PETG has little travel before it yields or cracks." },
+    { "id": "pla", "name": "PLA", "brand": "generic", "shore": "", "class": "rigid", "E_MPa": 3000,
+      "EsSource": "Typical PLA filament datasheets, about 2.3–3.5 GPa. Rough — calibrate.",
+      "Tg_C": 60, "hdt_C": 55, "maxService_C": 45, "notes": "Rigid and brittle; creeps under steady load even below 60 °C. For experiments, not for service." }
+  ]
+}

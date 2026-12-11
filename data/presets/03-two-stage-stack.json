@@ -2,9 +2,34 @@
   "version": 1,
   "name": "Two-stage stack with twist-lock",
   "description": "A soft segment and a stiff one, locked together. The soft one bottoms out first, giving a progressive spring (for example a seat post or a machine foot).",
-  "D_o": 32, "guided": true, "interlock": true,
+  "D_o": 32,
+  "guided": true,
+  "interlock": true,
   "segments": [
-    { "type": "rhombic", "t_r": 4.5, "L": 45, "ringBottom": 3, "ringTop": 3, "params": { "cells": 10, "theta": 50, "strut": 1.2 } },
-    { "type": "rhombic", "t_r": 4.5, "L": 45, "ringBottom": 6, "ringTop": 3, "params": { "cells": 10, "theta": 55, "strut": 2.0 } }
-  ]
+    {
+      "type": "rhombic",
+      "t_r": 4.5,
+      "L": 45,
+      "ringBottom": 3,
+      "ringTop": 3,
+      "params": {
+        "cells": 10,
+        "theta": 50,
+        "strut": 1.2
+      }
+    },
+    {
+      "type": "rhombic",
+      "t_r": 4.5,
+      "L": 45,
+      "ringBottom": 6,
+      "ringTop": 3,
+      "params": {
+        "cells": 10,
+        "theta": 55,
+        "strut": 2.0
+      }
+    }
+  ],
+  "material": "tpu-95a"
 }

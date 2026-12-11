@@ -14,8 +14,8 @@ test("all presets pass the checks", () => {
 test("default preset is a rhombic lattice", () => {
   assert.ok(presets[0][1].segments.every((s) => s.type === "rhombic"), presets[0][0]);
 });
-test("three sample springs with a description", () => {
+test("four sample springs with a description", () => {
   const s = presets.filter(([, p]) => p.sample);
-  assert.equal(s.length, 3);
+  assert.equal(s.length, 4);
   for (const [f, p] of s) assert.ok(p.description?.length > 40, f);
 });

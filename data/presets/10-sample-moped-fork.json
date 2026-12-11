@@ -2,10 +2,42 @@
   "version": 1,
   "sample": true,
   "name": "Moped / small motorcycle fork spring",
-  "description": "Long and slender: it lives inside the fork tube, which guides it, around the damper rod. Two segments with a twist-lock so each fits a printer with ~220 mm of height. Stock steel springs for small forks (about 26–33 mm fork tubes) are roughly Ø 22–29 mm and 250–450 mm long.",
-  "D_o": 25, "guided": true, "interlock": true,
+  "description": "Long and slender: it lives inside the fork tube, which guides it, around the damper rod. Two segments with a twist-lock so each fits a printer with ~220 mm of height. Stock steel springs for small forks (about 26–33 mm fork tubes) are roughly Ø 22–29 mm and 250–450 mm long. TPU 95A cannot get this stiff in this size and still leave travel, so this one is TPU 75D.",
+  "D_o": 25,
+  "guided": true,
+  "interlock": true,
   "segments": [
-    { "type": "rhombic", "t_r": 4.2, "L": 140, "ringBottom": 3, "ringTop": 3, "params": { "cells": 8, "theta": 60, "strut": 1.6 } },
-    { "type": "rhombic", "t_r": 4.2, "L": 140, "ringBottom": 6, "ringTop": 3, "params": { "cells": 8, "theta": 60, "strut": 1.6 } }
-  ]
+    {
+      "type": "rhombic",
+      "t_r": 4.2,
+      "L": 140,
+      "ringBottom": 3,
+      "ringTop": 3,
+      "params": {
+        "cells": 8,
+        "theta": 60,
+        "strut": 1.0
+      }
+    },
+    {
+      "type": "rhombic",
+      "t_r": 4.2,
+      "L": 140,
+      "ringBottom": 6,
+      "ringTop": 3,
+      "params": {
+        "cells": 8,
+        "theta": 60,
+        "strut": 1.0
+      }
+    }
+  ],
+  "material": "tpu-75d",
+  "typical": {
+    "rate": [
+      4,
+      7
+    ],
+    "text": "Stock springs for small forks: about 4–7 N/mm (0.4–0.7 kgf/mm)."
+  }
 }

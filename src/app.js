@@ -1,7 +1,7 @@
 // Lattice-spring lab — page logic. Math and geometry live in window.Core.
 (() => {
 "use strict";
-const C = window.Core, TXT = window.CONTENT, PRESETS = window.PRESETS;
+const C = window.Core, TXT = window.CONTENT, PRESETS = window.PRESETS, MATERIALS = window.MATERIALS.materials;
 const $ = (id) => document.getElementById(id);
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -76,7 +76,23 @@ function renderSpring() {
     numRow("param.D_o", spec, "D_o", { min: 4, max: 400, showShort: true }),
     checkRow("param.guided", spec, "guided"),
     checkRow("param.interlock", spec, "interlock"),
+    materialRow(),
   );
+}
+function materialRow() {
+  const it = info("param.material");
+  const sel = el("select", { "aria-label": it.name }, ...MATERIALS.map((m) => el("option", { value: m.id, selected: m.id === spec.material }, m.name)));
+  const box = el("div", { class: "col", style: "gap:8px" });
+  const fill = () => {
+    const m = MATERIALS.find((x) => x.id === spec.material) || MATERIALS[0];
+    box.replaceChildren(...[
+      el("label", { title: it.short }, el("b", { style: "font-weight:500" }, it.name), el("small", { class: "note" }, it.short)), sel,
+      m.fromShore ? numRow("param.shoreA", spec, "shoreA", { min: 20, max: 98 }) : null,
+      el("small", { class: "note", id: "matSource" })].filter(Boolean));
+  };
+  sel.addEventListener("change", () => { spec.material = sel.value; fill(); changed(); });
+  fill();
+  return box;
 }
 function renderPrinter() {
   $("printerPanel").replaceChildren(
@@ -140,7 +156,45 @@ function renderAnalysis() {
     el("span", {}, t("out.totalLength") + " ", el("b", {}, num(analysis.totalLength) + " mm")),
     el("span", {}, "Segments ", el("b", {}, spec.segments.length)),
     el("span", {}, "L / D ", el("b", {}, num(analysis.slenderness))));
+  renderRate();
   renderSlicer();
+}
+
+const kUnits = (k) => `${C.fmt(C.rateTo(k, "kgf/mm"), 3)} kgf/mm · ${C.fmt(C.rateTo(k, "lbf/in"), 1)} lbf/in`;
+const kFmt = (k) => C.fmt(k, k >= 10 ? 1 : k >= 1 ? 2 : 3);
+function renderRate() {
+  const { material: m, E } = C.materialE(spec, MATERIALS);
+  const src = $("matSource");
+  if (src) src.textContent = `${t("out.Es")}: ${C.fmt(E, E >= 100 ? 0 : 1)} MPa — ${m.EsSource}`;
+  const r = analysis.ok ? C.stackRate(spec, E) : null;
+  if (!r) { $("rate").replaceChildren(el("p", { class: "note" }, t("export.blocked"))); return; }
+  const kids = [el("div", { class: "bigrate" },
+    el("span", { class: "main", title: info("out.k").short }, `≈ ${kFmt(r.k)} N/mm`),
+    el("span", { class: "alt" }, kUnits(r.k)),
+    el("span", { class: "alt" }, t("rate.range", { lo: kFmt(r.kLow), hi: kFmt(r.kHigh) })))];
+  const typ = spec.typical;
+  if (typ) {
+    // log scale from a third of the low end to three times the high end
+    const lo = Math.min(typ.rate[0], r.kLow) / 1.5, hi = Math.max(typ.rate[1], r.kHigh) * 1.5;
+    const pos = (v) => `${(100 * Math.log(v / lo) / Math.log(hi / lo)).toFixed(1)}%`;
+    const wid = (a, b) => `calc(${pos(b)} - ${pos(a)})`;
+    const verdict = r.k < typ.rate[0] ? "rate.below" : r.k > typ.rate[1] ? "rate.above" : "rate.inRange";
+    kids.push(el("div", { class: "ratebar", title: "log scale" },
+      el("div", { class: "track" }),
+      el("div", { class: "typ", style: `left:${pos(typ.rate[0])};width:${wid(typ.rate[0], typ.rate[1])}` }),
+      el("div", { class: "band", style: `left:${pos(r.kLow)};width:${wid(r.kLow, r.kHigh)}` }),
+      el("div", { class: "dot", style: `left:${pos(r.k)}` })),
+      el("p", { class: "note", style: "margin:0" }, el("b", {}, `${t("rate.typical")}: `), `${typ.text} This design is ${t(verdict)}.`));
+  }
+  const rows = [[t("out.Es"), `${C.fmt(E, E >= 100 ? 0 : 1)} MPa (${m.name}${m.fromShore ? ` ${spec.shoreA}A` : ""})`],
+    [t("rate.travel"), `${C.fmt(r.travel, 1)} mm (${C.fmt(100 * r.travel / analysis.totalLength, 0)} % of free length)`],
+    [t("rate.forceAtBottom"), `${C.fmt(r.forceAtBottom, 0)} N (${C.fmt(r.forceAtBottom / C.G, 1)} kg on it)`]];
+  if (r.segments.length > 1) rows.push([t("rate.perSegment"), r.segments.map((s, i) => `${i + 1}: ${kFmt(s.k)}`).join(" · ") + " N/mm"]);
+  kids.push(el("div", { class: "kv" }, ...rows.flatMap(([a, b]) => [el("span", {}, a), el("b", {}, b)])));
+  const fb = r.segments.map((s) => s.forceAtBottom);
+  if (r.segments.length > 1 && Math.max(...fb) > 1.15 * Math.min(...fb)) kids.push(el("p", { class: "note", style: "margin:0" }, t("rate.bottomedNote")));
+  kids.push(el("p", { class: "note", style: "margin:0" }, t("rate.caveat")));
+  $("rate").replaceChildren(...kids);
 }
 
 function renderSlicer() {
@@ -311,6 +365,13 @@ $("dl3mf").addEventListener("click", () => {
 const pick = $("presetPick");
 pick.replaceChildren(el("option", { value: "" }, "Built-in presets…"), ...PRESETS.map((p, i) => (p.sample ? null : el("option", { value: i }, p.name))).filter(Boolean));
 
+function sampleRate(p) {
+  const sp = sanitize(structuredClone(p));
+  const { material: m, E } = C.materialE(sp, MATERIALS);
+  const r = C.stackRate(sp, E);
+  if (!r) return null;
+  return el("span", { class: "rate" }, el("b", {}, `≈ ${kFmt(r.k)} N/mm`), ` in ${m.name}`, p.typical ? ` · stock ${p.typical.rate[0]}–${p.typical.rate[1]} N/mm` : "");
+}
 // Sample springs: a feel for what size a spring for each use is.
 function renderSamples() {
   const cur = JSON.stringify(spec);
@@ -320,6 +381,7 @@ function renderSamples() {
     return el("button", { type: "button", class: "sample", "aria-pressed": same ? "true" : "false", title: p.description, onclick: () => setSpec(p) },
       el("b", {}, p.name),
       el("span", { class: "dims" }, t("samples.dims", { D: p.D_o, L }) + (n > 1 ? ` · ${n} segments` : "") + ` · bore Ø ${num(p.D_o - 2 * Math.max(...p.segments.map((g) => g.t_r)))}`),
+      sampleRate(p),
       el("small", {}, p.description));
   }), el("p", { class: "note", style: "grid-column:1/-1;margin:0" }, t("samples.note")));
 }

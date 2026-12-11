@@ -189,3 +189,12 @@ Hook now: pluggable measurement-source interface + versioned calibration schema.
   tube). Three sample springs at the top of the page give a feel for size:
   moped/small motorcycle fork, 1/8 RC off-road shock, mountain-bike rear coil
   shock. The 3D view shows an AA battery and a 10 mm grid for scale.
+- 2026-12-11 — Fourth sample: an anti-vibration foot (gyroid infill), which
+  the user picked.
+- 2026-12-11 — The user asked for a ballpark spring rate for known filaments
+  ahead of Phase 2. Done as a first cut of the Phase 2 model (core/model.js,
+  data/materials.json, rate panel). Each sample is tuned to land inside a
+  typical stock range, and the fork and mountain-bike samples use TPU 75D,
+  because TPU 95A can't reach those rates at those sizes with usable travel.
+  Phase 2 still owes the force–displacement plot, the learning texts and the
+  thermal warnings.

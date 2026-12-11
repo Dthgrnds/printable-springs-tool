@@ -58,6 +58,19 @@ export const rhombic = {
     return { Dm, P, Lz, s, rows: R, h, thetaActual: th / DEG, l, wOverL: wl, rhoRel, holeScale: inset };
   },
 
+  // E*/Es along the tube axis (Gibson & Ashby ch. 4, h = 0), with θ from the
+  // circumferential direction as documented at the top of this file:
+  //   bending     E_b/Es = C·(w/l)^n · sin θ / cos³ θ     (G&A eq. 4.13: n = 3, C = 1)
+  //   stretching  E_s/Es = (w/l) / (sin θ · cos θ)         (axial strain of the struts)
+  // The two act in series: 1/E* = 1/E_b + 1/E_s. Calibration changes C and n
+  // of the bending term only.
+  modulus(seg, common, d, fit = this.defaultFit) {
+    const th = d.thetaActual * DEG, s = Math.sin(th), c = Math.cos(th);
+    const bend = fit.C * d.wOverL ** fit.n * s / c ** 3;
+    const stretch = d.wOverL / (s * c);
+    return { ratio: 1 / (1 / bend + 1 / stretch), bend, stretch };
+  },
+
   checks(seg, common, printer, d) {
     const out = [];
     const w = seg.params.strut;

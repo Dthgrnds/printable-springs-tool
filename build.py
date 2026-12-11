@@ -27,6 +27,7 @@ CORE = [
     "core/lattices/slicer.js",
     "core/lattices/index.js",
     "core/spec.js",
+    "core/model.js",
     "core/geometry.js",
     "core/export.js",
 ]
@@ -54,7 +55,9 @@ def core_bundle() -> str:
 def data_bundle() -> str:
     presets = [json.loads(p.read_text()) for p in sorted((HERE / "data" / "presets").glob("*.json"))]
     content = json.loads((HERE / "content" / "en.json").read_text())
-    return f"window.CONTENT={json.dumps(content)};\nwindow.PRESETS={json.dumps(presets)};\n"
+    materials = json.loads((HERE / "data" / "materials.json").read_text())
+    return (f"window.CONTENT={json.dumps(content)};\nwindow.PRESETS={json.dumps(presets)};\n"
+            f"window.MATERIALS={json.dumps(materials)};\n")
 
 
 def safe(js: str) -> str:

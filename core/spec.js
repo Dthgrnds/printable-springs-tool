@@ -32,6 +32,8 @@ export function defaultSpec() {
     D_o: 40,
     guided: true,
     interlock: false,
+    material: "tpu-95a",
+    shoreA: 90,
     segments: [newSegment()],
   };
 }

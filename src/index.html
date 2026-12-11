@@ -78,6 +78,17 @@ table.recipe td:last-child { font-family: var(--font-data); white-space: nowrap;
 .sample small { color: var(--muted); font-size: 12px; line-height: 1.35 }
 .sample[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent) }
 #viewDims { position: absolute; left: 10px; top: 8px; font: 600 14px var(--font-data); color: var(--ink); background: var(--panel); padding: 3px 8px; border-radius: 5px; border: 1px solid var(--line) }
+.bigrate { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline }
+.bigrate .main { font: 600 28px var(--font-data); color: var(--accent) }
+.bigrate .alt { font: 500 14px var(--font-data); color: var(--muted) }
+.ratebar { position: relative; height: 26px; margin: 6px 0 2px }
+.ratebar .track { position: absolute; left: 0; right: 0; top: 11px; height: 4px; background: var(--grid); border-radius: 2px }
+.ratebar .typ { position: absolute; top: 6px; height: 14px; background: var(--ok-bg); border: 1px solid var(--ok); border-radius: 3px }
+.ratebar .band { position: absolute; top: 10px; height: 6px; background: color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 3px }
+.ratebar .dot { position: absolute; top: 5px; width: 4px; height: 16px; margin-left: -2px; background: var(--accent); border-radius: 2px }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; font-size: 13px }
+.kv b { font-family: var(--font-data); font-weight: 500 }
+.sample .rate { font-size: 12.5px }
 @media (max-width: 880px) { .wrap { grid-template-columns: minmax(0, 1fr) } #view { height: 50vh } }
 </style>
 </head>
@@ -103,6 +114,7 @@ table.recipe td:last-child { font-family: var(--font-data); white-space: nowrap;
 
   <div class="col">
     <div id="view"><div id="viewDims"></div><div id="viewNote"></div><div id="busy" hidden>Building…</div></div>
+    <section class="panel" id="ratePanel"><h2 data-t="section.rate"></h2><div id="rate"></div></section>
     <section class="panel">
       <div class="btns"><button class="primary" id="generate" type="button"></button><span class="stale" id="stale"></span></div>
       <div class="stat" id="stackStat"></div>
