@@ -26,6 +26,10 @@ document.querySelectorAll("[data-t]").forEach((e) => (e.textContent = t(e.datase
 $("title").textContent = t("app.title");
 $("tagline").textContent = t("app.tagline");
 $("safety").textContent = t("app.safety");
+{
+  const [pre, post] = TXT["app.credit"].split("{user}");
+  $("credit").replaceChildren(pre, el("a", { href: "https://www.reddit.com/user/dyebhai/", target: "_blank", rel: "noopener" }, "u/dyebhai"), post);
+}
 
 // ---- state ------------------------------------------------------------------
 const LS_SPEC = "lsl.spec.v2", LS_PRINTER = "lsl.printer.v1";

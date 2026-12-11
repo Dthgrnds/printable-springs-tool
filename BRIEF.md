@@ -227,3 +227,7 @@ Hook now: pluggable measurement-source interface + versioned calibration schema.
   (tips at 0 and 2 mm, notches at 1 and 3 mm) and a 1 mm V-groove round the
   top ring as the pointer, read from the front against a light background.
   The head-to-ring gap is now 2 mm, so the tooth tips are 1 mm from the ring.
+- 2026-12-11 — The credit to u/dyebhai now also appears on the page (user's
+  decision, overriding "README only"): an italic grey line under the title
+  thanking them for the inspiration, the iterative experiments and the field
+  testing. It links to the Reddit profile.

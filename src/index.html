@@ -26,6 +26,8 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px }
 h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: -0.01em }
 header p { margin: 0; color: var(--muted) }
+.credit { grid-column: 1 / -1; margin: -10px 0 0; font-style: italic; color: var(--muted); font-size: 12.5px }
+.credit a { color: inherit }
 .safety { grid-column: 1 / -1; background: var(--warn-bg); color: var(--warn); border-radius: 6px; padding: 8px 12px; font-size: 13px }
 h2 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 }
 h3 { font-size: 13px; font-weight: 600; margin: 0 }
@@ -109,6 +111,7 @@ details > summary { cursor: pointer; font-weight: 600; font-size: 13px }
 <body>
 <div class="wrap">
   <header><h1 id="title"></h1><p id="tagline"></p></header>
+  <p class="credit" id="credit"></p>
   <div class="safety" id="safety"></div>
   <section class="samples" aria-labelledby="samplesHead"><h2 id="samplesHead" data-t="section.samples"></h2><div id="samples"></div></section>
 
