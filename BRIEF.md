@@ -214,3 +214,11 @@ Hook now: pluggable measurement-source interface + versioned calibration schema.
 - 2026-12-11 — "Assumptions and sources" section at the bottom of the page and
   in ASSUMPTIONS.md (generated from content/en.json), for contributors. The
   user is looking for contributors.
+- 2026-12-11 — Test coupons get a built-in scale (user's idea; the default,
+  and optional): two scale posts on a foot joined to the bottom ring, 0–3 mm
+  ticks every 0.5 mm, an index groove on a taller (8 mm) top ring, and the
+  post tops as a hard stop at 3.5 mm. You put a 1 L milk carton on top and
+  read the scale from the side or a photo. The lattice zone is unchanged
+  (coupon v2: Ø40 × 30 mm with the scale, × 24 without). Defaults and
+  suggestions now aim for 0.6–2.8 mm under one carton. Future: read the scale
+  from a photo automatically (ties in with the fiducial-gauge idea).

@@ -14,7 +14,7 @@
   "section.spring": "Spring",
   "section.coupons": "Test coupons",
   "meas.title": "Your measurements",
-  "meas.intro": "Enter one or two readings per coupon: the load on it and how much it compressed. The page fits a straight line through zero and compares it with the prediction.",
+  "meas.intro": "Enter one or two readings per coupon: the load on it (kg; a 1 L milk carton is about 1.03 kg) and how much it compressed (mm: the scale reading with the load minus the reading without). The page fits a straight line through zero and compares it with the prediction.",
   "meas.load": "Load kg",
   "meas.comp": "Compression mm",
   "meas.k": "Measured k",
@@ -30,7 +30,7 @@
   "meas.none": "No readings yet.",
   "rate.corrected": "Corrected with your coupon measurements (×{f}).",
   "rate.partlyCorrected": "Only the {type} segments are corrected with your coupon measurements (×{f}); the others still use the uncalibrated model.",
-  "coupon.intro": "Short, wide test rings (Ø 40 × 24 mm) that stand on a table without tipping or buckling, so you need no jig. Print a set that varies one thing, press each one, and compare with the prediction. They are quick to print, and every coupon has the same shape, so your results compare with each other and with other people's.",
+  "coupon.intro": "Short, wide test rings that stand on a table without tipping or buckling, so you need no jig. Print a set that varies one thing, load each one, and compare with the prediction. They are quick to print, and every coupon has the same lattice, so your results compare with each other and with other people's.",
   "coupon.variable": "Vary",
   "coupon.var.strut": "Strut width (rhombic lattice)",
   "coupon.var.infill": "Infill % (slicer gyroid)",
@@ -43,17 +43,17 @@
   "coupon.dl3mf": "Coupons 3MF",
   "coupon.dlStl": "Coupons STL (zip)",
   "coupon.marks": "Notches on the top ring number the coupons: 1 notch = coupon 1, and so on.",
-  "coupon.tableHead": "Predicted load for 1, 2 and 3 mm of compression (kg on the coupon; ±50 % until calibrated)",
+  "coupon.tableHead": "Predicted: the load in kg for 1, 2 and 3 mm of compression, and the compression under one and two 1 L milk cartons (1.03 kg each). ±50 % until calibrated.",
   "coupon.solid": "packs solid",
   "coupon.protocolTitle": "How to test without a jig",
   "coupon.protocol": [
-    "Print the set in the spring's material, on the same printer profile you will use for the spring. For gyroid coupons use the slicer settings shown below for gyroid segments.",
+    "Print the set in the spring's material, on the same printer profile you will use for the spring. For gyroid coupons use the slicer settings shown below, and the STL download: its modifier mesh keeps the rings and scale posts solid.",
     "Squeeze each coupon fully 3–5 times first. The first squeezes are stiffer (the Mullins effect); after that it settles.",
-    "Measure the free height with calipers.",
-    "Stand the coupon flat on a table, lay a stiff board or a book on it, and add known weights: water bottles (1 L ≈ 1 kg), bags of flour, dumbbells. Or put it on a kitchen scale and press down on the board until the scale reads the load you want.",
-    "Wait about 10 seconds (the plastic creeps a little), then measure the height again, at two or three places round the edge, and average.",
-    "Rate = load (kg) × 9.81 ÷ compression (mm), in N/mm. Do two or three loads to see whether it is linear, and note the readings while unloading too.",
-    "Write down the material, nozzle, layer height, line width, temperature and flow. The calibration page (Phase 3) will use them to correct the model."
+    "With the built-in scale: stand the coupon on a table. Look at it from the side at the height of the top ring (or take a photo from about 30 cm with the phone level, then zoom in). Read where the index groove sits on the ticks of both posts, and average them. That is the zero reading.",
+    "Put the load straight on top: a 1 L milk carton (about 1.03 kg), two cartons, a bag of flour. Wait about 10 seconds (the plastic creeps a little), then read the scale again. Compression = this reading − the zero reading. If the carton sits on the posts, the load is too heavy for this coupon (past the 3.5 mm stop).",
+    "Without the scale: measure the height with calipers at two or three places round the edge, with and without the load, and average. Or press the coupon down on a kitchen scale.",
+    "Enter the load and the compression for each coupon below. Rate = load (kg) × 9.81 ÷ compression (mm), in N/mm. Two loads per coupon show whether it is linear.",
+    "Write down the material, nozzle, layer height, line width, temperature and flow, and download the measurements to keep them or share them."
   ],
   "section.rate": "Ballpark spring rate",
   "rate.caveat": "A first estimate from the Gibson–Ashby lattice model and the filament's datasheet stiffness. Printed lattices often come out softer than the datasheet suggests; treat it as ±50 % until you measure a few test coupons (below).",
@@ -304,6 +304,13 @@
       ]
     },
     {
+      "title": "Built-in scale on the test coupons",
+      "text": "The scale posts stand on the bed beside the coupon, joined only to the bottom ring, so they don't move when the coupon is loaded. The top ring moves down with the load, and its index groove is read against the ticks. The ticks sit beside the solid top ring, never beside lattice. The post columns keep 6 mm clear of the lattice because a rhombic lattice bulges outwards when compressed: for this cell with h = 0, the honeycomb's Poisson's ratio is ν = tan²θ (about 1.1 at 47°), which gives roughly 3 mm of radial bulge at 3 mm compression. That figure is an estimate, not checked on a print. Reading to about ±0.1–0.2 mm by eye or from a zoomed photo is a judgement. Averaging the two posts cancels a slightly tilted load. The posts' tops are a hard stop at 3.5 mm compression, so a load that reaches them reads no further.",
+      "refs": [
+        "ga"
+      ]
+    },
+    {
       "title": "Buckling warning",
       "text": "An unguided spring more than about 2.5 × longer than its diameter gets a buckling warning. This is borrowed from the stability rule for steel coil compression springs (free length below about 2.63·D/α, α depending on how the ends are held). It has not been checked for lattice tubes.",
       "refs": [
@@ -366,5 +373,8 @@
       "cite": "Polymaker PolyFlex TPU95 technical data sheet, V5.4.",
       "url": "https://polymaker.com/wp-content/uploads/lana-downloads/PolyFlex-TPU95_TDS_EN_V5.4.pdf"
     }
-  }
+  },
+  "coupon.scale": "Built-in scale",
+  "coupon.scaleNote": "Two scale posts beside the coupon (ticks every 0.5 mm, 0–3 mm) and an index groove round the top ring. Put a milk carton straight on top and read the compression from the side, or take a photo. The posts also stop the carton at 3.5 mm. Coupon Ø 40 × 30 mm (58 mm wide with the posts); without the scale, Ø 40 × 24 mm. The lattice is the same either way.",
+  "coupon.pastStop": "past stop"
 }

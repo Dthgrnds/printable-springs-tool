@@ -97,28 +97,55 @@ as ±50 % until calibrated. Calibration comes in Phase 3.
 
 ## Test coupons
 
-Short, wide test rings (Ø 40 × 24 mm, so wider than tall) that stand on a
-table on their own. They can't tip over or buckle, so you need no jig. Print a
-set that varies one thing:
+Short, wide test rings that stand on a table on their own. They can't tip
+over or buckle, so you need no jig. Print a set that varies one thing:
 
-- **strut width**, rhombic lattice (default 0.8 / 1.2 / 1.6 mm), or
-- **infill %**, slicer gyroid (default 10 / 14 / 18 %),
+- **strut width**, rhombic lattice (default 1.0 / 1.2 / 1.4 mm), or
+- **infill %**, slicer gyroid (default 10 / 12 / 14 %),
 
-in the spring's material. Every coupon has the same fixed shape (12 cells,
-about 47°, 5 mm wall, 2 mm rings), so results compare between your own
-prints and with other people's. Notches in the top ring number them (1 notch =
-coupon 1).
+in the spring's material. Every coupon has the same lattice (Ø 40 mm, 20 mm
+lattice zone, 12 cells, about 47°, 5 mm wall), so results compare between
+your own prints and with other people's. Notches in the top ring number them
+(1 notch = coupon 1).
 
-For each coupon the page predicts the rate and the load in kg for 1, 2 and 3 mm
-of compression. In TPU 95A the default set needs about 0.3–6 kg: kitchen
-weights. **Suggest values for this material** picks a set in that range. For
-stiff filaments (TPU 75D, PETG, PLA) it says to use a bathroom scale and hand
-pressure, or a vise.
+**Built-in scale (default).** Each coupon carries its own gauge:
 
-To test: squeeze each coupon fully 3–5 times, measure its height with
-calipers, lay a board on top, add known weights (water bottles, 1 L ≈ 1 kg),
-wait about 10 s and measure again. Rate = kg × 9.81 ÷ compression in mm. Or
-press it down on a kitchen scale. The full steps are on the page.
+- **Posts:** two scale posts stand beside it, joined only to the bottom ring,
+  with ticks every 0.5 mm from 0 to 3 mm.
+- **Index groove:** runs round a taller solid top ring and moves down with the
+  load.
+- **Reading:** put a 1 L milk carton (about 1.03 kg) straight on top, look
+  from the side (or take a photo) and read the groove against the ticks on
+  both posts. The compression is the reading with the load minus the reading
+  without.
+- **Stop:** the post tops sit 3.5 mm below the coupon top, so they also act
+  as a hard stop.
+- **Size:** the coupon is Ø 40 × 30 mm, 58 mm wide with the posts. Without
+  the scale it is Ø 40 × 24 mm with the same lattice.
+
+Some details that matter for printing:
+
+- **Bulge clearance:** the post columns stand 6 mm clear of the coupon,
+  because a rhombic lattice bulges outward when squeezed (about 3 mm at 3 mm
+  of compression, estimated). Only the post heads, which sit beside the solid
+  top ring, come within 1 mm of it. The step between column and head is a 45°
+  overhang, so nothing needs supports.
+- **Tick heights:** ticks at whole millimetres are 0.4 mm grooves; half
+  millimetres are 0.2 mm, one layer at 0.2 mm, so the grooves don't run
+  together.
+- **Gyroid coupons:** the STL download includes a modifier mesh that keeps the
+  rings and posts solid.
+
+![Three strut-width coupons with built-in scales](docs/coupons.png)
+
+![Close-up: index groove on the top ring and ticks on the post heads](docs/coupon-scale-closeup.png)
+
+For each coupon the page predicts the rate, the load in kg for 1, 2 and 3 mm,
+and the reading under one and two 1 L cartons. In TPU 95A the default set
+reads about 0.7–1.9 mm under one carton. **Suggest values for this material**
+picks a set that reads 0.6–2.8 mm under one carton. For stiff filaments
+(TPU 75D, PETG, PLA) it says that a carton is too light. The full test steps
+are on the page.
 
 **Your measurements:** enter one or two readings (load in kg, compression in
 mm) per coupon. The page fits the measured rate, shows measured ÷ predicted

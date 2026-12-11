@@ -42,6 +42,10 @@ The ±50 % band on an uncalibrated estimate is a judgement, not a derived figure
 
 Elastomers are stiffer on their first loading and soften over the first few cycles (the Mullins effect), so coupons are squeezed 3–5 times before measuring. They also creep, so the height is read after a fixed wait (about 10 s). The measured rate is a least-squares line through zero. Coupons are short (two rows of cells), so their end rings may stiffen them more than the model assumes. Calibration with coupons absorbs this, but only for lattices of a similar shape. [6]
 
+## Built-in scale on the test coupons
+
+The scale posts stand on the bed beside the coupon, joined only to the bottom ring, so they don't move when the coupon is loaded. The top ring moves down with the load, and its index groove is read against the ticks. The ticks sit beside the solid top ring, never beside lattice. The post columns keep 6 mm clear of the lattice because a rhombic lattice bulges outwards when compressed: for this cell with h = 0, the honeycomb's Poisson's ratio is ν = tan²θ (about 1.1 at 47°), which gives roughly 3 mm of radial bulge at 3 mm compression. That figure is an estimate, not checked on a print. Reading to about ±0.1–0.2 mm by eye or from a zoomed photo is a judgement. Averaging the two posts cancels a slightly tilted load. The posts' tops are a hard stop at 3.5 mm compression, so a load that reaches them reads no further. [1]
+
 ## Buckling warning
 
 An unguided spring more than about 2.5 × longer than its diameter gets a buckling warning. This is borrowed from the stability rule for steel coil compression springs (free length below about 2.63·D/α, α depending on how the ends are held). It has not been checked for lattice tubes. [7]

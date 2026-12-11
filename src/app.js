@@ -204,14 +204,15 @@ function renderRate() {
 }
 
 // ---- test coupons -------------------------------------------------------------
-const LS_COUPON = "lsl.coupons.v1";
-const coupon = { variable: "strut", values: C.COUPON_VARIABLES.strut.defaults.slice(), meas: {}, apply: true, ...load(LS_COUPON, {}) };
+const LS_COUPON = "lsl.coupons.v2";
+const coupon = { variable: "strut", values: C.COUPON_VARIABLES.strut.defaults.slice(), meas: {}, apply: true, scale: true, ...load(LS_COUPON, {}) };
+const cSpec = (v) => C.couponSpec(coupon.variable, v, spec, { scale: coupon.scale });
 const measKey = (v) => `${coupon.variable}|${v}|${spec.material}${spec.material === "tpu-shore" ? "@" + spec.shoreA : ""}`;
 // The correction from the measured coupons of the current set and material.
 function couponCalibration() {
   const { E } = C.materialE(spec, MATERIALS);
   const rows = coupon.values.map((v) => {
-    const p = C.couponPrediction(C.couponSpec(coupon.variable, v, spec), E);
+    const p = C.couponPrediction(cSpec(v), E);
     const fit = C.fitRate(coupon.meas[measKey(v)] || []);
     return { value: v, kPred: p ? p.k : null, kMeas: fit ? fit.k : null, n: fit ? fit.n : 0 };
   });
@@ -223,7 +224,7 @@ function activeCorrection() {
   return cal.corr ? { [cal.type]: { factor: cal.corr.factor, band: cal.corr.band } } : null;
 }
 let viewMode = "spring";
-const couponSpecs = () => coupon.values.map((v) => C.couponSpec(coupon.variable, v, spec));
+const couponSpecs = () => coupon.values.map(cSpec);
 function renderCoupons() {
   const { material: m, E } = C.materialE(spec, MATERIALS);
   const unit = C.COUPON_VARIABLES[coupon.variable].unit;
@@ -241,7 +242,7 @@ function renderCoupons() {
   });
   const suggest = el("button", { type: "button", onclick: () => { const r = C.suggestValues(coupon.variable, E, printer); coupon.values = r.values; couponChanged(); } }, t("coupon.suggest"));
   const rows = coupon.values.map((v, i) => {
-    const sp = C.couponSpec(coupon.variable, v, spec);
+    const sp = cSpec(v);
     const a = C.analyze(sp, printer);
     const p = C.couponPrediction(sp, E);
     const warn = a.segments[0].checks.filter((c) => c.level !== "info").map((c) => t(c.key, c.values)).join(" ");
@@ -250,13 +251,15 @@ function renderCoupons() {
       el("td", {}, `${v} ${unit}${warn ? " ⚠" : ""}`),
       el("td", {}, p ? C.fmt(p.rhoRel, 2) : "–"),
       el("td", {}, p ? kFmt(p.k) : "–"),
-      ...(p ? p.loads.map((l) => el("td", {}, l.kg == null ? t("coupon.solid") : C.fmt(l.kg, l.kg >= 10 ? 0 : 2))) : [el("td", {}), el("td", {}), el("td", {})]));
+      ...(p ? p.loads.map((l) => el("td", {}, l.kg == null ? t("coupon.solid") : C.fmt(l.kg, l.kg >= 10 ? 0 : 2))) : [el("td", {}), el("td", {}), el("td", {})]),
+      ...(p ? p.cartons.map((c) => el("td", {}, c.x == null ? t("coupon.pastStop") : C.fmt(c.x, 2) + " mm")) : [el("td", {}), el("td", {})]));
   });
-  const anyHeavy = coupon.values.some((v) => { const p = C.couponPrediction(C.couponSpec(coupon.variable, v, spec), E); return p && p.k * 1 / C.G > 6; });
+  const anyHeavy = coupon.values.some((v) => { const p = C.couponPrediction(cSpec(v), E); return p && p.k * 1 / C.G > 6; });
   $("coupons").replaceChildren(...[
     el("p", { class: "note", style: "margin:0" }, t("coupon.intro")),
     el("div", { class: "row", style: "grid-template-columns:minmax(0,1fr) 220px" }, el("label", {}, t("coupon.variable")), varSel),
     el("div", { class: "row", style: "grid-template-columns:minmax(0,1fr) 220px" }, el("label", {}, t("coupon.values")), vals),
+    scaleRow(),
     el("div", { class: "btns" }, suggest,
       el("button", { type: "button", onclick: () => { viewMode = viewMode === "coupons" ? "spring" : "coupons"; framedFor = ""; renderCoupons(); build(); } }, viewMode === "coupons" ? t("coupon.back") : t("coupon.show")),
       el("button", { type: "button", onclick: () => downloadCoupons("3mf") }, t("coupon.dl3mf")),
@@ -265,7 +268,7 @@ function renderCoupons() {
     anyHeavy ? el("ul", { class: "msgs" }, el("li", { class: "warn" }, t("coupon.heavy"))) : null,
     el("p", { class: "note", style: "margin:0" }, t("coupon.tableHead")),
     el("table", { class: "coupons" },
-      el("tr", {}, ...["Coupon", "Value", "ρ", "k N/mm", "1 mm", "2 mm", "3 mm"].map((h) => el("th", {}, h))),
+      el("tr", {}, ...["Coupon", "Value", "ρ", "k N/mm", "kg for 1 mm", "2 mm", "3 mm", "1 L carton", "2 cartons"].map((h) => el("th", {}, h))),
       ...rows),
     el("p", { class: "note", style: "margin:0" }, t("coupon.marks")),
     el("details", {}, el("summary", {}, t("coupon.protocolTitle")),
@@ -321,12 +324,18 @@ function downloadMeasurements() {
   const { material: m, E } = C.materialE(spec, MATERIALS);
   const out = {
     schema: "lattice-spring-lab/coupon-measurements", version: 1, created: new Date().toISOString(),
-    coupon: C.COUPON, variable: coupon.variable, latticeType: cal.type,
+    coupon: { ...C.COUPON, scale: coupon.scale ? C.SCALE : null, height: C.couponHeight(coupon.scale) }, variable: coupon.variable, latticeType: cal.type,
     material: { id: m.id, name: m.name, shoreA: m.fromShore ? spec.shoreA : undefined, E_MPa: E }, printer,
     coupons: cal.rows.map((r, i) => ({ index: i + 1, value: r.value, readings: (coupon.meas[measKey(r.value)] || []).filter((p) => p && p.kg > 0 && p.mm > 0), kPredicted: r.kPred, kMeasured: r.kMeas })),
     result: cal.corr,
   };
   download(new TextEncoder().encode(JSON.stringify(out, null, 2)), `coupon-measurements-${coupon.variable}-${m.id}.json`, "application/json");
+}
+function scaleRow() {
+  const inp = el("input", { type: "checkbox", id: "couponScale" });
+  inp.checked = !!coupon.scale;
+  inp.addEventListener("change", () => { coupon.scale = inp.checked; framedFor = ""; couponChanged(); });
+  return el("div", { class: "check" }, inp, el("label", { for: "couponScale" }, el("b", {}, t("coupon.scale")), el("small", {}, t("coupon.scaleNote"))));
 }
 function couponChanged() {
   try { localStorage.setItem(LS_COUPON, JSON.stringify(coupon)); } catch { /* private mode */ }
@@ -335,11 +344,21 @@ function couponChanged() {
 }
 function buildCouponMeshes() {
   const specs = couponSpecs();
-  const offs = C.layoutRow(specs.map(() => C.COUPON.D_o / 2), 6);
+  const half = C.COUPON.D_o / 2 + (coupon.scale ? C.SCALE.standoff + C.SCALE.postW : 0);
+  const offs = C.layoutRow(specs.map(() => half), 6);
   return specs.map((sp, i) => {
     const [seg] = C.buildStack(wasm, sp);
-    const marked = C.addMarks(wasm, seg.mesh, i + 1);
+    const L = sp.segments[0].L;
+    const scaled = coupon.scale ? C.addScale(wasm, seg.mesh, L) : seg.mesh;
+    const marked = C.addMarks(wasm, scaled, i + 1, L);
+    if (scaled !== seg.mesh) scaled.delete();
     seg.mesh.delete();
+    // gyroid coupons: the posts must print solid too, so they join the ring modifier
+    if (seg.ringModifier && coupon.scale) {
+      const posts = C.scalePosts(wasm, L);
+      const both = wasm.Manifold.union([seg.ringModifier, posts]);
+      posts.delete(); seg.ringModifier.delete(); seg.ringModifier = both;
+    }
     const out = { name: `coupon${i + 1}-${coupon.variable}-${sp.coupon.value}`, stackZ: 0, offsetX: offs[i][0], kind: C.getType(sp.segments[0].type).kind, data: C.meshData(marked), tris: marked.numTri(), ringMod: seg.ringModifier ? C.meshData(seg.ringModifier) : null };
     marked.delete(); if (seg.ringModifier) seg.ringModifier.delete();
     return out;
@@ -355,7 +374,7 @@ function downloadCoupons(kind) {
   } else {
     const files = built.flatMap((b) => [{ name: `${b.name}.stl`, data: C.stl({ name: b.name, ...b.data }) },
       ...(b.ringMod ? [{ name: `${b.name}-cura-ring-modifier.stl`, data: C.stl({ name: b.name + " rings", ...b.ringMod }) }] : [])]);
-    files.push({ name: `${tag}.json`, data: new TextEncoder().encode(JSON.stringify({ coupon: C.COUPON, variable: coupon.variable, values: coupon.values, material: spec.material, shoreA: spec.shoreA, printer }, null, 2)) });
+    files.push({ name: `${tag}.json`, data: new TextEncoder().encode(JSON.stringify({ coupon: { ...C.COUPON, scale: coupon.scale ? C.SCALE : null, height: C.couponHeight(coupon.scale) }, variable: coupon.variable, values: coupon.values, material: spec.material, shoreA: spec.shoreA, printer }, null, 2)) });
     download(C.zip(files), `${tag}-stl.zip`, "application/zip");
   }
 }
@@ -443,11 +462,11 @@ function showMeshes(built) {
   });
   if (viewMode === "coupons") {
     helpers.clear();
-    $("viewDims").textContent = `${built.length} test coupons · ${t("samples.dims", { D: C.COUPON.D_o, L: C.COUPON.L })}`;
-    const W = built[built.length - 1].offsetX + C.COUPON.D_o, key = "c" + built.length;
+    $("viewDims").textContent = `${built.length} test coupons · ${t("samples.dims", { D: C.COUPON.D_o, L: C.couponHeight(coupon.scale) }) + (coupon.scale ? " + scale posts" : "")}`;
+    const W = built[built.length - 1].offsetX + C.COUPON.D_o, key = "c" + built.length + coupon.scale;
     if (key !== framedFor) {
       framedFor = key;
-      controls.target.set(W / 2 - C.COUPON.D_o / 2, 0, C.COUPON.L / 2);
+      controls.target.set(W / 2 - C.COUPON.D_o / 2, 0, C.couponHeight(coupon.scale) / 2);
       const dist = 0.62 * W / Math.tan(camera.fov * Math.PI / 360);
       camera.position.set(W / 2 + dist * 0.1, -dist * 0.9, dist * 0.55);
       camera.near = dist / 100; camera.far = dist * 20; camera.updateProjectionMatrix();
