@@ -197,7 +197,7 @@ support.
 
 ## Status
 
-Phase 1 (generator) of four, plus a first cut of the Phase 2 rate estimator.
+Phase 1 (generator) of four is done, with early parts of Phases 2 and 3.
 Already in: the ballpark rate, the material table, test coupons and a simple
 coupon calibration. Still to come: the force–displacement plot, explanations
 for every parameter, the full calibration library (fitting the exponent as
