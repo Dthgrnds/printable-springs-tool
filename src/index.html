@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lattice-spring lab</title>
+<meta name="description" content="Design, print and calibrate 3D-printed lattice compression springs in the browser. Exports STL and 3MF.">
+<!-- SPDX-License-Identifier: MIT. Bundles three.js (MIT) and manifold-3d (Apache-2.0). -->
+<style>
+:root {
+  --bg: #f3f4f1; --panel: #ffffff; --ink: #1d2422; --muted: #5d6a66; --line: #d5dbd7; --grid: #e7ebe8;
+  --accent: #c8611d; --accent-ink: #ffffff; --warn: #9a5b00; --warn-bg: #fdf1dc;
+  --bad: #a3261b; --bad-bg: #fbe6e3; --ok: #2f6b4f; --ok-bg: #e3f1e9; --info-bg: #e7eef7; --info: #2b5687;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-data: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #151918; --panel: #1d2321; --ink: #e5ebe8; --muted: #9aa8a3; --line: #323b38; --grid: #2a3230;
+  --accent: #e8813a; --accent-ink: #1a1208; --warn: #f0b85c; --warn-bg: #3a2c14;
+  --bad: #f08a7e; --bad-bg: #3d1e1a; --ok: #7fc8a2; --ok-bg: #1b3027; --info-bg: #1b2735; --info: #8db8e8; color-scheme: dark } }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.45;
+  padding: 20px max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px)) }
+.wrap { max-width: 1360px; margin: 0 auto; display: grid; gap: 16px; grid-template-columns: minmax(0, 400px) minmax(0, 1fr) }
+header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px }
+h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: -0.01em }
+header p { margin: 0; color: var(--muted) }
+.safety { grid-column: 1 / -1; background: var(--warn-bg); color: var(--warn); border-radius: 6px; padding: 8px 12px; font-size: 13px }
+h2 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 }
+h3 { font-size: 13px; font-weight: 600; margin: 0 }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0 }
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0 }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 8px; align-items: center }
+.row label { cursor: help }
+.row small, .note { display: block; color: var(--muted); font-size: 12px; line-height: 1.35 }
+.unit { color: var(--muted); font-size: 12px; margin-left: 3px }
+input[type=number], input[type=text], select { width: 100%; font: 500 13px var(--font-data); color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px }
+select { font-family: var(--font-body); font-weight: 400 }
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+input[aria-invalid="true"] { border-color: var(--bad); color: var(--bad) }
+.check { display: flex; gap: 8px; align-items: flex-start }
+.check b { display: block; font-weight: 500 }
+.check input { margin-top: 3px }
+button { font: 500 13px var(--font-body); border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 6px 10px; cursor: pointer }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 8px 14px }
+button:disabled { opacity: 0.5; cursor: not-allowed }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.segcard { border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: grid; gap: 8px; border-left: 4px solid var(--segc, var(--accent)) }
+.segcard header { display: flex; justify-content: space-between; align-items: center; grid-column: auto }
+.segcard .tools { display: flex; gap: 4px }
+.segcard .tools button { padding: 2px 7px; font-size: 12px }
+.derived { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; font-size: 12px; color: var(--muted) }
+.derived b { font: 500 12px var(--font-data); color: var(--ink) }
+.msgs { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none }
+.msgs li { border-radius: 5px; padding: 6px 9px; font-size: 12.5px }
+.msgs .error { background: var(--bad-bg); color: var(--bad) }
+.msgs .warn { background: var(--warn-bg); color: var(--warn) }
+.msgs .info { background: var(--info-bg); color: var(--info) }
+#view { position: relative; height: min(62vh, 620px); min-height: 360px; border-radius: 8px; overflow: hidden; background: var(--grid); border: 1px solid var(--line) }
+#view canvas { display: block; width: 100%; height: 100% }
+#viewNote { position: absolute; left: 10px; bottom: 8px; font-size: 12px; color: var(--muted); pointer-events: none }
+#busy { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 60%, transparent); font-weight: 600 }
+.stale { color: var(--warn); font-size: 12.5px }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent) }
+table.recipe { border-collapse: collapse; width: 100%; font-size: 12.5px }
+table.recipe td { border-top: 1px solid var(--line); padding: 5px 6px; vertical-align: top }
+table.recipe td:last-child { font-family: var(--font-data); white-space: nowrap; text-align: right }
+.stat { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px }
+.stat b { font-family: var(--font-data) }
+@media (max-width: 880px) { .wrap { grid-template-columns: minmax(0, 1fr) } #view { height: 50vh } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1 id="title"></h1><p id="tagline"></p></header>
+  <div class="safety" id="safety"></div>
+
+  <div class="col">
+    <section class="panel" id="springPanel"></section>
+    <section class="panel"><h2 data-t="section.segments"></h2><div id="segments" class="col" style="gap:12px"></div>
+      <div class="btns"><button id="addGyroid" type="button">+ Infill segment</button><button id="addRhombic" type="button">+ Rhombic segment</button></div>
+    </section>
+    <section class="panel" id="printerPanel"></section>
+    <section class="panel"><h2 data-t="section.presets"></h2>
+      <select id="presetPick"></select>
+      <div class="btns"><button id="presetSave" type="button"></button>
+        <button id="presetLoadBtn" type="button"></button><input id="presetFile" type="file" accept=".json,application/json" hidden>
+        <button id="presetReset" type="button"></button></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <div id="view"><div id="viewNote"></div><div id="busy" hidden>Building…</div></div>
+    <section class="panel">
+      <div class="btns"><button class="primary" id="generate" type="button"></button><span class="stale" id="stale"></span></div>
+      <div class="stat" id="stackStat"></div>
+      <h2 data-t="section.checks"></h2><ul class="msgs" id="checks"></ul>
+    </section>
+    <section class="panel"><h2 data-t="section.export"></h2>
+      <div class="btns"><button id="dlStl" type="button" disabled></button><button id="dl3mf" type="button" disabled></button></div>
+      <p class="note" id="note3mf"></p>
+    </section>
+    <section class="panel" id="slicerPanel" hidden><h2 data-t="section.slicer"></h2><div id="slicer"></div></section>
+  </div>
+</div>
+
+<script>window.__loaded = {};</script>
+<script>/*__THREE__*/</script>
+<script>/*__ORBIT__*/</script>
+<script>/*__MANIFOLD__*/</script>
+<script>/*__CORE__*/</script>
+<script>/*__DATA__*/</script>
+<script id="wasm-b64" type="application/octet-stream">__WASM_B64__</script>
+<script>/*__APP__*/</script>
+</body>
+</html>

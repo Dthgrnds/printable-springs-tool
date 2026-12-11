@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "name": "Gyroid test tube (40 mm)",
+  "description": "One slicer-infill segment: a quick first print to learn your slicer settings.",
+  "D_o": 40, "guided": true, "interlock": false,
+  "segments": [
+    { "type": "infill:gyroid", "t_r": 5, "L": 40, "ringBottom": 3, "ringTop": 3, "params": { "infill": 15 } }
+  ]
+}

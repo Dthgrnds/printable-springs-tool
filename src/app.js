@@ -1,0 +1,320 @@
+// Lattice-spring lab — page logic. Math and geometry live in window.Core.
+(() => {
+"use strict";
+const C = window.Core, TXT = window.CONTENT, PRESETS = window.PRESETS;
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : String(k));
+  return e;
+};
+
+// ---- text -------------------------------------------------------------------
+const num = (v) => (typeof v === "number" ? C.fmt(v, Math.abs(v) >= 10 ? 1 : 2) : v);
+function t(key, values) {
+  let s = TXT[key];
+  if (s === undefined) { console.warn("missing text", key); return key; }
+  if (typeof s !== "string") s = s.name;
+  return values ? s.replace(/\{(\w+)\}/g, (_, k) => num(values[k])) : s;
+}
+const info = (key) => (typeof TXT[key] === "object" ? TXT[key] : { name: t(key), unit: "", short: "" });
+document.querySelectorAll("[data-t]").forEach((e) => (e.textContent = t(e.dataset.t)));
+$("title").textContent = t("app.title");
+$("tagline").textContent = t("app.tagline");
+$("safety").textContent = t("app.safety");
+
+// ---- state ------------------------------------------------------------------
+const LS_SPEC = "lsl.spec.v1", LS_PRINTER = "lsl.printer.v1";
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v || d; } catch { return d; } };
+let spec = load(LS_SPEC, null) || structuredClone(PRESETS[0] || C.defaultSpec());
+let printer = { ...C.DEFAULT_PRINTER, ...load(LS_PRINTER, {}) };
+const save = () => { try { localStorage.setItem(LS_SPEC, JSON.stringify(spec)); localStorage.setItem(LS_PRINTER, JSON.stringify(printer)); } catch { /* private mode */ } };
+const SEG_COLORS = ["#c8611d", "#257de0", "#2f8f5b", "#9b4dca", "#c0392b", "#7f8c1d"];
+
+function sanitize(s) {
+  const out = { ...C.defaultSpec(), ...s };
+  out.segments = (s.segments || []).map((g) => {
+    const type = C.TYPES[g.type] ? g.type : "infill:gyroid";
+    return { ...C.newSegment(type), ...g, type, params: { ...C.defaultParams(type), ...(g.params || {}) } };
+  });
+  if (!out.segments.length) out.segments = [C.newSegment()];
+  return out;
+}
+spec = sanitize(spec);
+
+// ---- inputs -----------------------------------------------------------------
+// A labelled number input bound to obj[prop]. Text from content key.
+function numRow(key, obj, prop, opts = {}) {
+  const it = info(key);
+  const inp = el("input", { type: "number", step: opts.step ?? "any", min: opts.min, max: opts.max, value: obj[prop], "aria-label": it.name });
+  inp.addEventListener("input", () => {
+    const v = Number(inp.value);
+    const bad = inp.value === "" || !Number.isFinite(v) || (opts.min != null && v < opts.min) || (opts.max != null && v > opts.max) || (opts.int && !Number.isInteger(v));
+    inp.setAttribute("aria-invalid", bad ? "true" : "false");
+    if (bad) return;
+    obj[prop] = v; changed();
+  });
+  return el("div", { class: "row" },
+    el("label", { title: it.short }, it.name, it.unit ? el("span", { class: "unit" }, it.unit) : null, opts.showShort ? el("small", {}, it.short) : null),
+    inp);
+}
+function checkRow(key, obj, prop) {
+  const it = info(key);
+  const inp = el("input", { type: "checkbox", id: "chk-" + prop });
+  inp.checked = !!obj[prop];
+  inp.addEventListener("change", () => { obj[prop] = inp.checked; changed(); });
+  return el("div", { class: "check" }, inp, el("label", { for: "chk-" + prop }, el("b", {}, it.name), el("small", {}, it.short)));
+}
+
+function renderSpring() {
+  $("springPanel").replaceChildren(
+    el("h2", {}, t("section.spring")),
+    numRow("param.D_o", spec, "D_o", { min: 4, max: 400, showShort: true }),
+    checkRow("param.guided", spec, "guided"),
+    checkRow("param.interlock", spec, "interlock"),
+  );
+}
+function renderPrinter() {
+  $("printerPanel").replaceChildren(
+    el("h2", {}, t("section.printer")),
+    numRow("param.nozzle", printer, "nozzle", { min: 0.1, max: 2 }),
+    numRow("param.lineWidth", printer, "lineWidth", { min: 0.1, max: 3 }),
+    numRow("param.layer", printer, "layer", { min: 0.04, max: 1.5 }),
+    numRow("param.overhangLimit", printer, "overhangLimit", { min: 10, max: 90 }),
+  );
+}
+
+function renderSegments() {
+  const n = spec.segments.length;
+  $("segments").replaceChildren(...spec.segments.map((seg, i) => {
+    const type = C.getType(seg.type);
+    const move = (d) => { const j = i + d; [spec.segments[i], spec.segments[j]] = [spec.segments[j], spec.segments[i]]; renderSegments(); changed(); };
+    const typeSel = el("select", { "aria-label": t("param.type"), title: info("param.type").short },
+      ...Object.keys(C.TYPES).map((id) => el("option", { value: id, selected: id === seg.type }, t("type." + id))));
+    typeSel.addEventListener("change", () => { seg.type = typeSel.value; seg.params = C.defaultParams(seg.type); renderSegments(); changed(); });
+    const where = n === 1 ? "" : i === 0 ? " (bottom)" : i === n - 1 ? " (top)" : "";
+    return el("div", { class: "segcard", style: `--segc:${SEG_COLORS[i % SEG_COLORS.length]}` },
+      el("header", {}, el("h3", {}, `Segment ${i + 1}${where}`),
+        el("div", { class: "tools" },
+          el("button", { type: "button", title: "Move down the stack", disabled: i === 0, onclick: () => move(-1) }, "↓"),
+          el("button", { type: "button", title: "Move up the stack", disabled: i === n - 1, onclick: () => move(1) }, "↑"),
+          el("button", { type: "button", title: "Duplicate", onclick: () => { spec.segments.splice(i + 1, 0, structuredClone(seg)); renderSegments(); changed(); } }, "⧉"),
+          el("button", { type: "button", title: "Remove", disabled: n === 1, onclick: () => { spec.segments.splice(i, 1); renderSegments(); changed(); } }, "✕"))),
+      typeSel,
+      numRow("param.t_r", seg, "t_r", { min: 0.2, max: 100 }),
+      numRow("param.L", seg, "L", { min: 1, max: 1000 }),
+      numRow("param.ringBottom", seg, "ringBottom", { min: 0, max: 100 }),
+      numRow("param.ringTop", seg, "ringTop", { min: 0, max: 100 }),
+      ...type.params.map((p) => numRow("param." + p.id, seg.params, p.id, { min: p.min, max: p.max, step: p.step, int: p.int })),
+      el("div", { class: "derived", "data-derived": i }),
+      el("ul", { class: "msgs", "data-msgs": i }));
+  }));
+}
+
+// ---- analysis (every edit) ----------------------------------------------------
+let analysis;
+function msgItem(c, prefix = "") {
+  return el("li", { class: c.level, title: t("level." + c.level) }, prefix + t(c.key, c.values));
+}
+function renderAnalysis() {
+  analysis = C.analyze(spec, printer);
+  analysis.segments.forEach((s, i) => {
+    const d = s.derived;
+    const shown = s.kind === "mesh" ? ["thetaActual", "rows", "l", "wOverL", "rhoRel", "Lz"] : ["rhoRel", "Lz"];
+    const box = document.querySelector(`[data-derived="${i}"]`);
+    if (box) box.replaceChildren(...shown.map((k) => {
+      const it = info("out." + k);
+      return el("span", { title: it.short }, it.name + " ", el("b", {}, num(d[k]) + (it.unit ? " " + it.unit : "")));
+    }));
+    const ul = document.querySelector(`[data-msgs="${i}"]`);
+    if (ul) ul.replaceChildren(...s.checks.map((c) => msgItem(c)));
+  });
+  const all = [...analysis.stack.map((c) => msgItem(c)),
+    ...analysis.segments.flatMap((s) => s.checks.filter((c) => c.level !== "info").map((c) => msgItem(c, `Segment ${s.index + 1}: `)))];
+  $("checks").replaceChildren(...(all.length ? all : [el("li", { class: "info" }, "No problems found.")]));
+  $("stackStat").replaceChildren(
+    el("span", {}, t("out.totalLength") + " ", el("b", {}, num(analysis.totalLength) + " mm")),
+    el("span", {}, "Segments ", el("b", {}, spec.segments.length)),
+    el("span", {}, "L / D ", el("b", {}, num(analysis.slenderness))));
+  renderSlicer();
+}
+
+function renderSlicer() {
+  const segs = spec.segments.map((s, i) => ({ s, i, type: C.getType(s.type) })).filter((x) => x.type.kind === "slicer");
+  $("slicerPanel").hidden = !segs.length;
+  if (!segs.length) return;
+  const which = renderSlicer.which || "orca";
+  const tabs = el("div", { class: "tabs", role: "tablist" }, ...["orca", "prusa", "cura"].map((k) =>
+    el("button", { type: "button", role: "tab", "aria-selected": k === which ? "true" : "false", onclick: () => { renderSlicer.which = k; renderSlicer(); } },
+      { orca: "OrcaSlicer", prusa: "PrusaSlicer", cura: "Cura" }[k])));
+  $("slicer").replaceChildren(el("p", { class: "note" }, t("slicer.intro")), tabs, ...segs.map(({ s, i, type }) => {
+    const r = type.slicerSettings(s, { D_o: spec.D_o }, printer);
+    const sl = r[which];
+    return el("div", {},
+      el("h3", { style: "margin-top:12px" }, `Segment ${i + 1} — ${sl.name}`),
+      el("p", { class: "note" }, t("slicer.global")),
+      el("table", { class: "recipe" }, ...sl.global.map(([k, v]) => el("tr", {}, el("td", {}, k), el("td", {}, v)))),
+      el("p", { class: "note" }, el("b", {}, t("slicer.rings") + ": "), sl.rings),
+      el("p", { class: "note" }, t("slicer.ringHeights", { b: r.rings.bottom, t0: r.rings.total - r.rings.top, t1: r.rings.total })));
+  }), el("p", { class: "note" }, t("slicer.untested")));
+}
+
+// ---- 3D view ----------------------------------------------------------------
+const view = $("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 10000);
+camera.up.set(0, 0, 1);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x666655, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(1, -1.5, 2); scene.add(sun);
+const group = new THREE.Group(); scene.add(group);
+let explode = 0;
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(view);
+(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+const bg = () => getComputedStyle(document.documentElement).getPropertyValue("--grid").trim();
+scene.background = new THREE.Color(bg());
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => (scene.background = new THREE.Color(bg())));
+
+let framedFor = "";
+function showMeshes(built) {
+  group.children.forEach((c) => c.geometry.dispose());
+  group.clear();
+  built.forEach((b, i) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(b.data.positions, 3));
+    g.setIndex(new THREE.BufferAttribute(b.data.indices, 1));
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: SEG_COLORS[i % SEG_COLORS.length], roughness: 0.55, metalness: 0.05, flatShading: true }));
+    m.position.z = b.stackZ + i * explode;
+    group.add(m);
+  });
+  const H = analysis.totalLength + explode * (built.length - 1), R = spec.D_o / 2;
+  const key = `${Math.round(H)}|${R}`;
+  if (key !== framedFor) {
+    framedFor = key;
+    controls.target.set(0, 0, H / 2);
+    const dist = 1.3 * Math.max(H, 2 * R) / Math.tan(camera.fov * Math.PI / 360);
+    camera.position.set(dist * 0.55, -dist * 0.8, H / 2 + dist * 0.25);
+    camera.near = dist / 100; camera.far = dist * 20; camera.updateProjectionMatrix();
+  }
+}
+const exToggle = el("label", { style: "position:absolute;right:10px;top:8px;font-size:12px;display:flex;gap:6px;align-items:center;background:var(--panel);padding:3px 8px;border-radius:5px;border:1px solid var(--line)" },
+  el("input", { type: "checkbox", onchange: (e) => { explode = e.target.checked ? Math.max(10, 0.6 * spec.D_o) : 0; framedFor = ""; if (lastBuilt) showMeshes(lastBuilt); } }), "Exploded");
+view.append(exToggle);
+
+// ---- build (debounced after every edit) -------------------------------------
+let wasm = null, lastBuilt = null, buildTimer = 0, buildSeq = 0;
+async function initWasm() {
+  const b64 = $("wasm-b64").textContent.trim();
+  const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  wasm = await window.ManifoldModule({ wasmBinary: bin });
+  wasm.setup();
+}
+function scheduleBuild() {
+  clearTimeout(buildTimer);
+  buildTimer = setTimeout(build, 350);
+}
+async function build() {
+  if (!wasm) return;
+  if (!analysis.ok) { $("stale").textContent = t("export.blocked"); setExport(false); return; }
+  const seq = ++buildSeq;
+  $("busy").hidden = false;
+  await new Promise((r) => setTimeout(r, 20)); // let "Building…" paint
+  if (seq !== buildSeq) return;
+  const t0 = performance.now();
+  try {
+    const segs = C.buildStack(wasm, spec);
+    const built = segs.map((s) => {
+      const out = { name: s.name, stackZ: s.stackZ, kind: C.getType(s.type).kind, data: C.meshData(s.mesh), tris: s.mesh.numTri() };
+      out.ringMod = s.ringModifier ? C.meshData(s.ringModifier) : null;
+      s.mesh.delete(); if (s.ringModifier) s.ringModifier.delete();
+      return out;
+    });
+    lastBuilt = built;
+    showMeshes(built);
+    const ms = performance.now() - t0;
+    $("viewNote").textContent = `${built.reduce((a, b) => a + b.tris, 0).toLocaleString()} triangles · built in ${(ms / 1000).toFixed(2)} s`;
+    $("stale").textContent = "";
+    setExport(true);
+  } catch (e) {
+    console.error(e);
+    $("stale").textContent = "Build failed: " + e.message;
+    setExport(false);
+  } finally { $("busy").hidden = true; }
+}
+function setExport(on) { $("dlStl").disabled = !on; $("dl3mf").disabled = !on; }
+
+// ---- export -----------------------------------------------------------------
+const slug = () => (spec.name || "spring").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "spring";
+function download(bytes, name, mime) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+  const a = el("a", { href: url, download: name }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+$("dlStl").textContent = t("export.stl");
+$("dl3mf").textContent = t("export.3mf");
+$("note3mf").textContent = t("export.note3mf");
+$("dlStl").addEventListener("click", () => {
+  const files = [];
+  lastBuilt.forEach((b) => {
+    files.push({ name: `${slug()}-${b.name}.stl`, data: C.stl({ name: b.name, ...b.data }) });
+    if (b.ringMod) files.push({ name: `${slug()}-${b.name}-cura-ring-modifier.stl`, data: C.stl({ name: b.name + " rings", ...b.ringMod }) });
+  });
+  files.push({ name: `${slug()}.json`, data: new TextEncoder().encode(JSON.stringify(spec, null, 2)) });
+  download(C.zip(files), `${slug()}-stl.zip`, "application/zip");
+});
+$("dl3mf").addEventListener("click", () => {
+  const offs = C.layoutRow(lastBuilt.map(() => spec.D_o / 2));
+  const objs = lastBuilt.map((b, i) => ({ name: `${b.name} (${spec.segments[i].type})`, ...b.data, offset: offs[i] }));
+  download(C.threeMF(objs, { title: spec.name }), `${slug()}.3mf`, "model/3mf");
+});
+
+// ---- presets ----------------------------------------------------------------
+const pick = $("presetPick");
+pick.replaceChildren(el("option", { value: "" }, "Built-in presets…"), ...PRESETS.map((p, i) => el("option", { value: i }, p.name)));
+pick.addEventListener("change", () => { if (pick.value === "") return; setSpec(PRESETS[+pick.value]); pick.value = ""; });
+$("presetSave").textContent = t("preset.save");
+$("presetLoadBtn").textContent = t("preset.load");
+$("presetReset").textContent = t("preset.reset");
+$("presetSave").addEventListener("click", () => {
+  const name = prompt("Preset name", spec.name || "My spring");
+  if (name === null) return;
+  spec.name = name; save();
+  download(new TextEncoder().encode(JSON.stringify(spec, null, 2)), `${slug()}.json`, "application/json");
+});
+$("presetLoadBtn").addEventListener("click", () => $("presetFile").click());
+$("presetFile").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { setSpec(JSON.parse(await f.text())); } catch (err) { alert("Not a preset file: " + err.message); }
+  e.target.value = "";
+});
+$("presetReset").addEventListener("click", () => setSpec(PRESETS[0] || C.defaultSpec()));
+function setSpec(s) {
+  spec = sanitize(structuredClone(s));
+  renderSpring(); renderSegments(); changed();
+}
+
+$("addGyroid").addEventListener("click", () => { spec.segments.push(C.newSegment("infill:gyroid")); renderSegments(); changed(); });
+$("addRhombic").addEventListener("click", () => { spec.segments.push(C.newSegment("rhombic")); renderSegments(); changed(); });
+$("generate").textContent = "Rebuild now";
+$("generate").addEventListener("click", build);
+
+function changed() { save(); renderAnalysis(); scheduleBuild(); }
+
+// Hook for the headless test scripts (camera placement); not used by the page.
+window.__lsl = { camera, controls, get spec() { return spec; }, setSpec };
+
+renderSpring(); renderPrinter(); renderSegments(); renderAnalysis(); resize();
+initWasm().then(build).catch((e) => { $("stale").textContent = "Could not start the geometry engine: " + e.message; });
+})();

@@ -164,7 +164,8 @@ Hook now: pluggable measurement-source interface + versioned calibration schema.
 ## Work order
 1. ~~Read existing repo, propose architecture, wait for OK.~~ Done 2026-12-11
    (ARCHITECTURE.md approved).
-2. Phase 1 (mode C first, then mode A). Stop for review.
+2. Phase 1 (mode C first, then mode A). Stop for review. — Built 2026-12-11,
+   awaiting review.
 3. Phase 2 + learning texts for all Phase 1–2 parameters. Stop for review.
 4. Phase 3 + experiment cards 1–3. Stop for review.
 5. Remaining experiment cards, then Phase 4.
@@ -179,3 +180,8 @@ Hook now: pluggable measurement-source interface + versioned calibration schema.
 - 2026-12-11 — The calibration library lives only in the browser
   (localStorage) and can be exported and imported as JSON. Nothing is sent
   anywhere.
+- 2026-12-11 — Phase 1: the model rebuilds automatically (debounced) on every
+  edit, because a build takes under a second. The twist-lock is a 3-lug
+  bayonet in the end rings (needs t_r ≥ 4.1 mm and an upper bottom ring
+  ≥ 5.3 mm). Mode C end rings: height-range modifiers in Orca/Prusa, a
+  ring-modifier STL for Cura.

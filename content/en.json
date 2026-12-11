@@ -1,0 +1,81 @@
+{
+  "_meta": {
+    "version": 1,
+    "note": "All user-facing text. Keys are referenced from code; {placeholders} are filled with formatted values. Phase 1: names, one-liners and warnings. Phase 2 adds physics / increase / math / glossary to each parameter."
+  },
+
+  "app.title": "Lattice-spring lab",
+  "app.tagline": "Design, print and calibrate 3D-printed lattice compression springs.",
+  "app.safety": "Experimental. A printed spring that fails in a vehicle can cause loss of control. Inspect it often and track its free length over time.",
+
+  "section.spring": "Spring",
+  "section.segments": "Segments",
+  "section.printer": "Printer",
+  "section.checks": "Checks",
+  "section.export": "Export",
+  "section.slicer": "Slicer settings",
+  "section.presets": "Presets",
+
+  "param.D_o": { "name": "Outer diameter", "unit": "mm", "short": "Outside diameter of the tube. Shared by all segments." },
+  "param.guided": { "name": "Guided", "unit": "", "short": "Tick if the spring runs inside a tube or over a rod, which stops it from bowing sideways." },
+  "param.interlock": { "name": "Twist-lock between segments", "unit": "", "short": "A bayonet joint in the end rings: push together, twist to lock. Centres the segments; adds no stiffness." },
+  "param.type": { "name": "Type", "unit": "", "short": "Rhombic: the tool builds the lattice. Slicer infill: the tool exports a solid tube and your slicer fills it." },
+  "param.t_r": { "name": "Wall thickness", "unit": "mm", "short": "Radial thickness of the tube wall (the lattice)." },
+  "param.L": { "name": "Length", "unit": "mm", "short": "Free length of this segment, end rings included." },
+  "param.ringBottom": { "name": "Bottom ring", "unit": "mm", "short": "Height of the solid ring at the bottom end." },
+  "param.ringTop": { "name": "Top ring", "unit": "mm", "short": "Height of the solid ring at the top end." },
+  "param.cells": { "name": "Cells around", "unit": "", "short": "How many diamond cells go around the tube." },
+  "param.theta": { "name": "Strut angle", "unit": "°", "short": "Angle of the struts from the circumferential direction (0° = around the tube, 90° = along it)." },
+  "param.strut": { "name": "Strut width", "unit": "mm", "short": "Width of each diagonal bar, measured across the bar at the mean diameter." },
+  "param.infill": { "name": "Infill", "unit": "%", "short": "Infill density you set in the slicer; roughly the fraction of the wall that is plastic." },
+  "param.nozzle": { "name": "Nozzle", "unit": "mm", "short": "Nozzle diameter." },
+  "param.lineWidth": { "name": "Line width", "unit": "mm", "short": "Extrusion line width in your slicer profile." },
+  "param.layer": { "name": "Layer height", "unit": "mm", "short": "Layer height in your slicer profile." },
+  "param.overhangLimit": { "name": "Overhang limit", "unit": "°", "short": "Shallowest angle from the bed your printer handles without support." },
+
+  "out.thetaActual": { "name": "Actual strut angle", "unit": "°", "short": "The angle after fitting whole rows of cells between the rings." },
+  "out.rows": { "name": "Rows of cells", "unit": "", "short": "Whole cells along the lattice part." },
+  "out.l": { "name": "Strut length", "unit": "mm", "short": "Node to node." },
+  "out.wOverL": { "name": "Slenderness w/l", "unit": "", "short": "Strut width over strut length. Stiffness depends on it very strongly." },
+  "out.rhoRel": { "name": "Relative density", "unit": "", "short": "Fraction of the wall that is plastic." },
+  "out.Lz": { "name": "Lattice length", "unit": "mm", "short": "Length between the end rings: the part that springs." },
+  "out.totalLength": { "name": "Stack free length", "unit": "mm", "short": "All segments together." },
+
+  "type.rhombic": "Rhombic lattice (generated)",
+  "type.infill:gyroid": "Slicer infill: gyroid",
+
+  "warn.noLatticeZone": "The end rings take up the whole length: there is nothing left to spring.",
+  "warn.strutsFillCell": "Struts of {w} mm fill the cells completely: use fewer cells or thinner struts.",
+  "warn.strutThin": "Strut width {w} mm is less than 2 × the nozzle ({n} mm). It may print as a single wobbly line.",
+  "warn.overhang": "Struts at {a}° from the bed are shallower than your overhang limit ({lim}°). Expect droop under the struts.",
+  "warn.thinWall": "Wall {t} mm is less than two line widths ({lw} mm).",
+  "warn.noBore": "Wall thickness {t} mm leaves no hole in a {D} mm tube.",
+  "warn.negativeRing": "Ring heights cannot be negative.",
+  "warn.buckling": "Unguided and {ratio} × longer than wide: it may bow sideways (buckle) under load. Guide it in a tube or over a rod, or make it shorter or wider.",
+  "warn.interlockWall": "Segment {seg}: the twist-lock needs a wall of at least {need} mm (now {t} mm).",
+  "warn.interlockRing": "Segment {seg}: the twist-lock socket needs a bottom ring of at least {need} mm (now {h} mm).",
+  "warn.infillCoarse": "At {pct} % infill the slicer's pattern is coarser than the {t} mm wall. Some layers may have almost no lines inside it.",
+  "info.thetaSnapped": "Strut angle set to {got}° (asked {want}°) so that {rows} whole rows fit between the rings.",
+  "info.outOfPlane": "Struts ({w} mm) are wider than the wall is thick ({t} mm). They may bend inward/outward rather than in the wall, which the rate model does not cover.",
+
+  "slicer.intro": "This segment is a solid tube in the file. Your slicer turns it into a lattice: no walls, no top or bottom skins, just infill, except in the end rings.",
+  "slicer.global": "Settings for the whole object",
+  "slicer.rings": "End rings (solid)",
+  "slicer.ringHeights": "Ring ranges: 0–{b} mm and {t0}–{t1} mm.",
+  "slicer.untested": "These recipes follow each slicer's menus as documented; not yet confirmed by test prints in every slicer.",
+
+  "export.generate": "Generate model",
+  "export.stl": "STL (zip, one file per segment)",
+  "export.3mf": "3MF (one object per segment)",
+  "export.note3mf": "In the 3MF each segment is its own object, so you can give each a different filament or colour in the slicer.",
+  "export.stale": "The settings changed since the model was built. Press Generate to update it.",
+  "export.blocked": "Fix the errors above first.",
+
+  "preset.save": "Save preset (JSON)",
+  "preset.load": "Load preset",
+  "preset.reset": "Reset",
+
+  "level.error": "Error",
+  "level.warn": "Warning",
+  "level.info": "Note"
+}

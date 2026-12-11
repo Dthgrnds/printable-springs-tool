@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "name": "Rhombic test tube (40 mm)",
+  "description": "One generated lattice segment, the same size as the gyroid test tube, for a side-by-side comparison.",
+  "D_o": 40, "guided": true, "interlock": false,
+  "segments": [
+    { "type": "rhombic", "t_r": 4, "L": 40, "ringBottom": 3, "ringTop": 3, "params": { "cells": 12, "theta": 55, "strut": 1.6 } }
+  ]
+}
