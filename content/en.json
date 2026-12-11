@@ -8,6 +8,11 @@
   "app.tagline": "Design, print and calibrate 3D-printed lattice compression springs.",
   "app.safety": "Experimental. A printed spring that fails in a vehicle can cause loss of control. Inspect it often and track its free length over time.",
 
+  "section.samples": "Start from a sample spring",
+  "samples.dims": "Ø {D} × {L} mm",
+  "samples.note": "Sizes are typical for the use; the stiffness is not tuned yet (the rate estimator comes in Phase 2).",
+  "view.battery": "AA battery for scale",
+  "view.grid": "Grid: 10 mm squares",
   "section.spring": "Spring",
   "section.segments": "Segments",
   "section.printer": "Printer",

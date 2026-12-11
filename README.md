@@ -33,6 +33,23 @@ It is also an **experiment kit** for learning how springs work: design,
 predict, print, measure, compare. The rate estimator, calibration and
 experiment cards come in the next phases (see [Status](#status)).
 
+## Sample springs
+
+Three samples across the top of the page give a feel for what size a spring
+for a given job is. Each card shows the outer diameter, length and bore, and
+the 3D view puts an AA battery and a 10 mm grid next to the spring for scale.
+
+| Sample | Size | Why that size |
+|---|---|---|
+| Moped / small motorcycle fork | Ø 25 × 280 mm, 2 segments, bore 16.6 | Long and slender, inside the fork tube around the damper rod; split in two with the twist-lock so each part fits ~220 mm of printer height |
+| 1/8 RC off-road shock | Ø 21 × 70 mm, bore 17 | Short and small, over the shock body |
+| Mountain-bike rear coil shock | Ø 54 × 150 mm, bore 40 | Short and fat, over the shock body |
+
+The sizes follow typical stock springs for each use. The stiffness is not
+tuned yet: the rate estimator comes in Phase 2. The page opens on a 40 mm
+rhombic test tube; the Presets menu also has a gyroid test tube of the same
+size and a two-stage stack.
+
 ## Two kinds of spring
 
 | | Rhombic lattice (mode A) | Slicer infill (mode C) |
@@ -94,7 +111,8 @@ support.
   spec as JSON.
 - **3MF:** one object per segment, named, so you can give each segment its own
   filament or colour in the slicer.
-- **Presets:** save the spec as JSON and load it again. Four built-in presets.
+- **Presets:** save the spec as JSON and load it again. Three samples and three
+  test presets are built in.
 
 ## Status
 

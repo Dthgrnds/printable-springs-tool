@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "sample": true,
+  "name": "1/8 RC off-road shock spring",
+  "description": "Short and small: it sits over the shock body, which guides it, between the spring collar and the lower spring cup. 1/8 buggy and truggy springs are roughly Ø 20–22 mm outside, about 16.5 mm inside, and 60–90 mm long (front shorter than rear).",
+  "D_o": 21, "guided": true, "interlock": false,
+  "segments": [
+    { "type": "rhombic", "t_r": 2, "L": 70, "ringBottom": 2, "ringTop": 2, "params": { "cells": 8, "theta": 55, "strut": 1.0 } }
+  ]
+}

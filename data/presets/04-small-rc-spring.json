@@ -1,9 +1,0 @@
-{
-  "version": 1,
-  "name": "Small spring (RC shock size, 16 mm)",
-  "description": "A small, unguided spring, for example over an RC shock body or as a general mechanical spring.",
-  "D_o": 16, "guided": false, "interlock": false,
-  "segments": [
-    { "type": "rhombic", "t_r": 2, "L": 30, "ringBottom": 2, "ringTop": 2, "params": { "cells": 6, "theta": 50, "strut": 0.9 } }
-  ]
-}

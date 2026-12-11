@@ -70,6 +70,14 @@ table.recipe td { border-top: 1px solid var(--line); padding: 5px 6px; vertical-
 table.recipe td:last-child { font-family: var(--font-data); white-space: nowrap; text-align: right }
 .stat { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px }
 .stat b { font-family: var(--font-data) }
+.samples { grid-column: 1 / -1; display: grid; gap: 8px }
+#samples { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px }
+.sample { text-align: left; display: grid; gap: 3px; padding: 10px 12px; border-radius: 8px; background: var(--panel) }
+.sample b { font-size: 14px }
+.sample .dims { font: 500 13px var(--font-data); color: var(--accent) }
+.sample small { color: var(--muted); font-size: 12px; line-height: 1.35 }
+.sample[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent) }
+#viewDims { position: absolute; left: 10px; top: 8px; font: 600 14px var(--font-data); color: var(--ink); background: var(--panel); padding: 3px 8px; border-radius: 5px; border: 1px solid var(--line) }
 @media (max-width: 880px) { .wrap { grid-template-columns: minmax(0, 1fr) } #view { height: 50vh } }
 </style>
 </head>
@@ -77,6 +85,7 @@ table.recipe td:last-child { font-family: var(--font-data); white-space: nowrap;
 <div class="wrap">
   <header><h1 id="title"></h1><p id="tagline"></p></header>
   <div class="safety" id="safety"></div>
+  <section class="samples" aria-labelledby="samplesHead"><h2 id="samplesHead" data-t="section.samples"></h2><div id="samples"></div></section>
 
   <div class="col">
     <section class="panel" id="springPanel"></section>
@@ -93,7 +102,7 @@ table.recipe td:last-child { font-family: var(--font-data); white-space: nowrap;
   </div>
 
   <div class="col">
-    <div id="view"><div id="viewNote"></div><div id="busy" hidden>Building…</div></div>
+    <div id="view"><div id="viewDims"></div><div id="viewNote"></div><div id="busy" hidden>Building…</div></div>
     <section class="panel">
       <div class="btns"><button class="primary" id="generate" type="button"></button><span class="stale" id="stale"></span></div>
       <div class="stat" id="stackStat"></div>

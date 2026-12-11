@@ -28,7 +28,7 @@ $("tagline").textContent = t("app.tagline");
 $("safety").textContent = t("app.safety");
 
 // ---- state ------------------------------------------------------------------
-const LS_SPEC = "lsl.spec.v1", LS_PRINTER = "lsl.printer.v1";
+const LS_SPEC = "lsl.spec.v2", LS_PRINTER = "lsl.printer.v1";
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v || d; } catch { return d; } };
 let spec = load(LS_SPEC, null) || structuredClone(PRESETS[0] || C.defaultSpec());
 let printer = { ...C.DEFAULT_PRINTER, ...load(LS_PRINTER, {}) };
@@ -175,6 +175,29 @@ const controls = new THREE.OrbitControls(camera, renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x666655, 0.75));
 const sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(1, -1.5, 2); scene.add(sun);
 const group = new THREE.Group(); scene.add(group);
+const helpers = new THREE.Group(); scene.add(helpers);
+let showBattery = true;
+// A 10 mm floor grid and an AA battery (Ø 14.5 × 50.5 mm) beside the spring, for scale.
+function renderHelpers() {
+  helpers.children.forEach((c) => { c.geometry?.dispose(); c.children?.forEach((k) => k.geometry?.dispose()); });
+  helpers.clear();
+  const R = spec.D_o / 2, span = Math.ceil((2 * R + 60) / 20) * 20;
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const grid = new THREE.GridHelper(span, span / 10, dark ? 0x56625e : 0xb9c2be, dark ? 0x3a4441 : 0xd3d9d6);
+  grid.rotation.x = Math.PI / 2; grid.position.set(span / 2 - R - 10, 0, -0.05);
+  helpers.add(grid);
+  if (showBattery) {
+    const bat = new THREE.Group(), mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0.3 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(7.25, 7.25, 49.5, 48), mat(0x30343a)); body.position.y = 24.75;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(7.3, 7.3, 12, 48), mat(0xc9a23a)); band.position.y = 43;
+    const nub = new THREE.Mesh(new THREE.CylinderGeometry(2.75, 2.75, 1, 24), mat(0xbfc3c7)); nub.position.y = 50;
+    bat.add(body, band, nub); bat.rotation.x = Math.PI / 2; bat.position.set(R + 7.25 + 10, 0, 0);
+    helpers.add(bat);
+  }
+}
+const batToggle = el("label", { style: "position:absolute;right:10px;top:40px;font-size:12px;display:flex;gap:6px;align-items:center;background:var(--panel);padding:3px 8px;border-radius:5px;border:1px solid var(--line)" },
+  el("input", { type: "checkbox", checked: true, onchange: (e) => { showBattery = e.target.checked; renderHelpers(); } }), t("view.battery"));
+view.append(batToggle);
 let explode = 0;
 function resize() {
   const w = view.clientWidth, h = view.clientHeight;
@@ -199,12 +222,16 @@ function showMeshes(built) {
     m.position.z = b.stackZ + i * explode;
     group.add(m);
   });
-  const H = analysis.totalLength + explode * (built.length - 1), R = spec.D_o / 2;
+  renderHelpers();
+  const L = analysis.totalLength;
+  $("viewDims").textContent = t("samples.dims", { D: spec.D_o, L }) + (built.length > 1 ? ` · ${built.length} segments` : "");
+  $("viewDims").title = t("view.grid");
+  const H = L + explode * (built.length - 1), R = spec.D_o / 2;
   const key = `${Math.round(H)}|${R}`;
   if (key !== framedFor) {
     framedFor = key;
-    controls.target.set(0, 0, H / 2);
-    const dist = 1.3 * Math.max(H, 2 * R) / Math.tan(camera.fov * Math.PI / 360);
+    controls.target.set(showBattery ? 12 : 0, 0, Math.max(H, 50) / 2);
+    const dist = 0.8 * Math.max(H, 2 * R + 40, 55) / Math.tan(camera.fov * Math.PI / 360);
     camera.position.set(dist * 0.55, -dist * 0.8, H / 2 + dist * 0.25);
     camera.near = dist / 100; camera.far = dist * 20; camera.updateProjectionMatrix();
   }
@@ -282,7 +309,20 @@ $("dl3mf").addEventListener("click", () => {
 
 // ---- presets ----------------------------------------------------------------
 const pick = $("presetPick");
-pick.replaceChildren(el("option", { value: "" }, "Built-in presets…"), ...PRESETS.map((p, i) => el("option", { value: i }, p.name)));
+pick.replaceChildren(el("option", { value: "" }, "Built-in presets…"), ...PRESETS.map((p, i) => (p.sample ? null : el("option", { value: i }, p.name))).filter(Boolean));
+
+// Sample springs: a feel for what size a spring for each use is.
+function renderSamples() {
+  const cur = JSON.stringify(spec);
+  $("samples").replaceChildren(...PRESETS.filter((p) => p.sample).map((p) => {
+    const L = p.segments.reduce((a, g) => a + g.L, 0), n = p.segments.length;
+    const same = JSON.stringify(sanitize(structuredClone(p))) === cur;
+    return el("button", { type: "button", class: "sample", "aria-pressed": same ? "true" : "false", title: p.description, onclick: () => setSpec(p) },
+      el("b", {}, p.name),
+      el("span", { class: "dims" }, t("samples.dims", { D: p.D_o, L }) + (n > 1 ? ` · ${n} segments` : "") + ` · bore Ø ${num(p.D_o - 2 * Math.max(...p.segments.map((g) => g.t_r)))}`),
+      el("small", {}, p.description));
+  }), el("p", { class: "note", style: "grid-column:1/-1;margin:0" }, t("samples.note")));
+}
 pick.addEventListener("change", () => { if (pick.value === "") return; setSpec(PRESETS[+pick.value]); pick.value = ""; });
 $("presetSave").textContent = t("preset.save");
 $("presetLoadBtn").textContent = t("preset.load");
@@ -310,11 +350,11 @@ $("addRhombic").addEventListener("click", () => { spec.segments.push(C.newSegmen
 $("generate").textContent = "Rebuild now";
 $("generate").addEventListener("click", build);
 
-function changed() { save(); renderAnalysis(); scheduleBuild(); }
+function changed() { save(); renderAnalysis(); renderSamples(); scheduleBuild(); }
 
 // Hook for the headless test scripts (camera placement); not used by the page.
 window.__lsl = { camera, controls, get spec() { return spec; }, setSpec };
 
-renderSpring(); renderPrinter(); renderSegments(); renderAnalysis(); resize();
+renderSpring(); renderPrinter(); renderSegments(); renderAnalysis(); renderSamples(); resize();
 initWasm().then(build).catch((e) => { $("stale").textContent = "Could not start the geometry engine: " + e.message; });
 })();

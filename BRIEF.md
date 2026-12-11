@@ -185,3 +185,7 @@ Hook now: pluggable measurement-source interface + versioned calibration schema.
   bayonet in the end rings (needs t_r ≥ 4.1 mm and an upper bottom ring
   ≥ 5.3 mm). Mode C end rings: height-range modifiers in Orca/Prusa, a
   ring-modifier STL for Cura.
+- 2026-12-11 — The default preset is a generated rhombic lattice (40 mm test
+  tube). Three sample springs at the top of the page give a feel for size:
+  moped/small motorcycle fork, 1/8 RC off-road shock, mountain-bike rear coil
+  shock. The 3D view shows an AA battery and a 10 mm grid for scale.
