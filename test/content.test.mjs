@@ -9,7 +9,7 @@ const files = ["src/app.js", "src/index.html", "core/spec.js", ...readdirSync(ne
 const src = files.map((f) => readFileSync(new URL("../" + f, import.meta.url), "utf8")).join("\n");
 
 test("all literal keys exist", () => {
-  const keys = new Set([...src.matchAll(/["'`]((?:app|section|param|out|type|warn|info|slicer|export|preset|level)\.[\w:.]+)["'`]/g)].map((m) => m[1]));
+  const keys = new Set([...src.matchAll(/["'`]((?:app|section|param|out|type|warn|info|slicer|export|preset|level|coupon|rate|samples|view)\.[\w:.]*\w)["'`]/g)].map((m) => m[1]));
   const missing = [...keys].filter((k) => !(k in content));
   assert.deepEqual(missing, []);
 });
@@ -25,4 +25,9 @@ test("parameter entries have name, unit and a one-liner", () => {
   for (const [k, v] of Object.entries(content)) if (/^(param|out)\./.test(k)) {
     assert.equal(typeof v.name, "string", k); assert.equal(typeof v.unit, "string", k); assert.ok(v.short, k);
   }
+});
+
+test("every coupon variable has a label", async () => {
+  const { COUPON_VARIABLES } = await import("../core/coupons.js");
+  for (const k of Object.keys(COUPON_VARIABLES)) assert.ok(content["coupon.var." + k], k);
 });

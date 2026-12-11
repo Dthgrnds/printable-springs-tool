@@ -28,6 +28,7 @@ CORE = [
     "core/lattices/index.js",
     "core/spec.js",
     "core/model.js",
+    "core/coupons.js",
     "core/geometry.js",
     "core/export.js",
 ]

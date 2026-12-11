@@ -157,6 +157,7 @@ function renderAnalysis() {
     el("span", {}, "Segments ", el("b", {}, spec.segments.length)),
     el("span", {}, "L / D ", el("b", {}, num(analysis.slenderness))));
   renderRate();
+  renderCoupons();
   renderSlicer();
 }
 
@@ -197,19 +198,105 @@ function renderRate() {
   $("rate").replaceChildren(...kids);
 }
 
+// ---- test coupons -------------------------------------------------------------
+const LS_COUPON = "lsl.coupons.v1";
+const coupon = { variable: "strut", values: C.COUPON_VARIABLES.strut.defaults.slice(), ...load(LS_COUPON, {}) };
+let viewMode = "spring";
+const couponSpecs = () => coupon.values.map((v) => C.couponSpec(coupon.variable, v, spec));
+function renderCoupons() {
+  const { material: m, E } = C.materialE(spec, MATERIALS);
+  const unit = C.COUPON_VARIABLES[coupon.variable].unit;
+  const varSel = el("select", { "aria-label": t("coupon.variable") },
+    ...Object.keys(C.COUPON_VARIABLES).map((k) => el("option", { value: k, selected: k === coupon.variable }, t("coupon.var." + k))));
+  varSel.addEventListener("change", () => { coupon.variable = varSel.value; coupon.values = C.COUPON_VARIABLES[coupon.variable].defaults.slice(); couponChanged(); });
+  const vals = el("input", { type: "text", value: coupon.values.join(", "), "aria-label": t("coupon.values") });
+  vals.addEventListener("change", () => {
+    const v = C.COUPON_VARIABLES[coupon.variable];
+    // "0.8, 1.2" or "0,8; 1,2": commas are decimal marks only when there is no "."
+    const str = vals.value.trim(), sep = str.includes(".") ? /[,;\s]+/ : /[;\s]+|,\s+/;
+    const list = str.split(sep).map((x) => Number(x.replace(",", "."))).filter((x) => Number.isFinite(x) && x >= v.min && x <= v.max).slice(0, 6);
+    if (!list.length) { vals.setAttribute("aria-invalid", "true"); return; }
+    coupon.values = list; couponChanged();
+  });
+  const suggest = el("button", { type: "button", onclick: () => { const r = C.suggestValues(coupon.variable, E, printer); coupon.values = r.values; couponChanged(); } }, t("coupon.suggest"));
+  const rows = coupon.values.map((v, i) => {
+    const sp = C.couponSpec(coupon.variable, v, spec);
+    const a = C.analyze(sp, printer);
+    const p = C.couponPrediction(sp, E);
+    const warn = a.segments[0].checks.filter((c) => c.level !== "info").map((c) => t(c.key, c.values)).join(" ");
+    return el("tr", { title: warn },
+      el("td", {}, `#${i + 1} ${"▾".repeat(i + 1)}`),
+      el("td", {}, `${v} ${unit}${warn ? " ⚠" : ""}`),
+      el("td", {}, p ? C.fmt(p.rhoRel, 2) : "–"),
+      el("td", {}, p ? kFmt(p.k) : "–"),
+      ...(p ? p.loads.map((l) => el("td", {}, l.kg == null ? t("coupon.solid") : C.fmt(l.kg, l.kg >= 10 ? 0 : 2))) : [el("td", {}), el("td", {}), el("td", {})]));
+  });
+  const anyHeavy = coupon.values.some((v) => { const p = C.couponPrediction(C.couponSpec(coupon.variable, v, spec), E); return p && p.k * 1 / C.G > 6; });
+  $("coupons").replaceChildren(...[
+    el("p", { class: "note", style: "margin:0" }, t("coupon.intro")),
+    el("div", { class: "row", style: "grid-template-columns:minmax(0,1fr) 220px" }, el("label", {}, t("coupon.variable")), varSel),
+    el("div", { class: "row", style: "grid-template-columns:minmax(0,1fr) 220px" }, el("label", {}, t("coupon.values")), vals),
+    el("div", { class: "btns" }, suggest,
+      el("button", { type: "button", onclick: () => { viewMode = viewMode === "coupons" ? "spring" : "coupons"; framedFor = ""; renderCoupons(); build(); } }, viewMode === "coupons" ? t("coupon.back") : t("coupon.show")),
+      el("button", { type: "button", onclick: () => downloadCoupons("3mf") }, t("coupon.dl3mf")),
+      el("button", { type: "button", onclick: () => downloadCoupons("stl") }, t("coupon.dlStl"))),
+    el("p", { class: "note", style: "margin:0" }, t("coupon.material", { m: m.name + (m.fromShore ? ` ${spec.shoreA}A` : "") })),
+    anyHeavy ? el("ul", { class: "msgs" }, el("li", { class: "warn" }, t("coupon.heavy"))) : null,
+    el("p", { class: "note", style: "margin:0" }, t("coupon.tableHead")),
+    el("table", { class: "coupons" },
+      el("tr", {}, ...["Coupon", "Value", "ρ", "k N/mm", "1 mm", "2 mm", "3 mm"].map((h) => el("th", {}, h))),
+      ...rows),
+    el("p", { class: "note", style: "margin:0" }, t("coupon.marks")),
+    el("details", {}, el("summary", {}, t("coupon.protocolTitle")),
+      el("ol", { class: "protocol" }, ...TXT["coupon.protocol"].map((x) => el("li", {}, x))))].filter(Boolean));
+  renderSlicer();
+}
+function couponChanged() {
+  try { localStorage.setItem(LS_COUPON, JSON.stringify(coupon)); } catch { /* private mode */ }
+  renderCoupons();
+  if (viewMode === "coupons") scheduleBuild();
+}
+function buildCouponMeshes() {
+  const specs = couponSpecs();
+  const offs = C.layoutRow(specs.map(() => C.COUPON.D_o / 2), 6);
+  return specs.map((sp, i) => {
+    const [seg] = C.buildStack(wasm, sp);
+    const marked = C.addMarks(wasm, seg.mesh, i + 1);
+    seg.mesh.delete();
+    const out = { name: `coupon${i + 1}-${coupon.variable}-${sp.coupon.value}`, stackZ: 0, offsetX: offs[i][0], kind: C.getType(sp.segments[0].type).kind, data: C.meshData(marked), tris: marked.numTri(), ringMod: seg.ringModifier ? C.meshData(seg.ringModifier) : null };
+    marked.delete(); if (seg.ringModifier) seg.ringModifier.delete();
+    return out;
+  });
+}
+function downloadCoupons(kind) {
+  if (!wasm) return;
+  const built = buildCouponMeshes();
+  const tag = `coupons-${coupon.variable}-${coupon.values.join("_")}`;
+  if (kind === "3mf") {
+    const objs = built.map((b) => ({ name: b.name, ...b.data, offset: [b.offsetX, 0, 0] }));
+    download(C.threeMF(objs, { title: "Lattice-spring test coupons" }), `${tag}.3mf`, "model/3mf");
+  } else {
+    const files = built.flatMap((b) => [{ name: `${b.name}.stl`, data: C.stl({ name: b.name, ...b.data }) },
+      ...(b.ringMod ? [{ name: `${b.name}-cura-ring-modifier.stl`, data: C.stl({ name: b.name + " rings", ...b.ringMod }) }] : [])]);
+    files.push({ name: `${tag}.json`, data: new TextEncoder().encode(JSON.stringify({ coupon: C.COUPON, variable: coupon.variable, values: coupon.values, material: spec.material, shoreA: spec.shoreA, printer }, null, 2)) });
+    download(C.zip(files), `${tag}-stl.zip`, "application/zip");
+  }
+}
+
 function renderSlicer() {
-  const segs = spec.segments.map((s, i) => ({ s, i, type: C.getType(s.type) })).filter((x) => x.type.kind === "slicer");
+  const segs = spec.segments.map((s, i) => ({ s, i, label: `Segment ${i + 1}`, type: C.getType(s.type) })).filter((x) => x.type.kind === "slicer");
+  if (coupon.variable === "infill") couponSpecs().forEach((sp, i) => segs.push({ s: sp.segments[0], i, label: `Test coupon #${i + 1}`, type: C.getType(sp.segments[0].type) }));
   $("slicerPanel").hidden = !segs.length;
   if (!segs.length) return;
   const which = renderSlicer.which || "orca";
   const tabs = el("div", { class: "tabs", role: "tablist" }, ...["orca", "prusa", "cura"].map((k) =>
     el("button", { type: "button", role: "tab", "aria-selected": k === which ? "true" : "false", onclick: () => { renderSlicer.which = k; renderSlicer(); } },
       { orca: "OrcaSlicer", prusa: "PrusaSlicer", cura: "Cura" }[k])));
-  $("slicer").replaceChildren(el("p", { class: "note" }, t("slicer.intro")), tabs, ...segs.map(({ s, i, type }) => {
+  $("slicer").replaceChildren(el("p", { class: "note" }, t("slicer.intro")), tabs, ...segs.map(({ s, label, type }) => {
     const r = type.slicerSettings(s, { D_o: spec.D_o }, printer);
     const sl = r[which];
     return el("div", {},
-      el("h3", { style: "margin-top:12px" }, `Segment ${i + 1} — ${sl.name}`),
+      el("h3", { style: "margin-top:12px" }, `${label} — ${sl.name}`),
       el("p", { class: "note" }, t("slicer.global")),
       el("table", { class: "recipe" }, ...sl.global.map(([k, v]) => el("tr", {}, el("td", {}, k), el("td", {}, v)))),
       el("p", { class: "note" }, el("b", {}, t("slicer.rings") + ": "), sl.rings),
@@ -273,9 +360,23 @@ function showMeshes(built) {
     g.setIndex(new THREE.BufferAttribute(b.data.indices, 1));
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: SEG_COLORS[i % SEG_COLORS.length], roughness: 0.55, metalness: 0.05, flatShading: true }));
-    m.position.z = b.stackZ + i * explode;
+    m.position.z = b.stackZ + (b.offsetX == null ? i * explode : 0);
+    m.position.x = b.offsetX || 0;
     group.add(m);
   });
+  if (viewMode === "coupons") {
+    helpers.clear();
+    $("viewDims").textContent = `${built.length} test coupons · ${t("samples.dims", { D: C.COUPON.D_o, L: C.COUPON.L })}`;
+    const W = built[built.length - 1].offsetX + C.COUPON.D_o, key = "c" + built.length;
+    if (key !== framedFor) {
+      framedFor = key;
+      controls.target.set(W / 2 - C.COUPON.D_o / 2, 0, C.COUPON.L / 2);
+      const dist = 0.62 * W / Math.tan(camera.fov * Math.PI / 360);
+      camera.position.set(W / 2 + dist * 0.1, -dist * 0.9, dist * 0.55);
+      camera.near = dist / 100; camera.far = dist * 20; camera.updateProjectionMatrix();
+    }
+    return;
+  }
   renderHelpers();
   const L = analysis.totalLength;
   $("viewDims").textContent = t("samples.dims", { D: spec.D_o, L }) + (built.length > 1 ? ` · ${built.length} segments` : "");
@@ -291,7 +392,7 @@ function showMeshes(built) {
   }
 }
 const exToggle = el("label", { style: "position:absolute;right:10px;top:8px;font-size:12px;display:flex;gap:6px;align-items:center;background:var(--panel);padding:3px 8px;border-radius:5px;border:1px solid var(--line)" },
-  el("input", { type: "checkbox", onchange: (e) => { explode = e.target.checked ? Math.max(10, 0.6 * spec.D_o) : 0; framedFor = ""; if (lastBuilt) showMeshes(lastBuilt); } }), "Exploded");
+  el("input", { type: "checkbox", onchange: (e) => { explode = e.target.checked ? Math.max(10, 0.6 * spec.D_o) : 0; framedFor = ""; if (lastBuilt && viewMode === "spring") showMeshes(lastBuilt); } }), "Exploded");
 view.append(exToggle);
 
 // ---- build (debounced after every edit) -------------------------------------
@@ -308,13 +409,19 @@ function scheduleBuild() {
 }
 async function build() {
   if (!wasm) return;
-  if (!analysis.ok) { $("stale").textContent = t("export.blocked"); setExport(false); return; }
+  if (viewMode === "spring" && !analysis.ok) { $("stale").textContent = t("export.blocked"); setExport(false); return; }
   const seq = ++buildSeq;
   $("busy").hidden = false;
   await new Promise((r) => setTimeout(r, 20)); // let "Building…" paint
   if (seq !== buildSeq) return;
   const t0 = performance.now();
   try {
+    if (viewMode === "coupons") {
+      const built = buildCouponMeshes();
+      showMeshes(built);
+      $("viewNote").textContent = `${built.reduce((a, b) => a + b.tris, 0).toLocaleString()} triangles · built in ${((performance.now() - t0) / 1000).toFixed(2)} s`;
+      return;
+    }
     const segs = C.buildStack(wasm, spec);
     const built = segs.map((s) => {
       const out = { name: s.name, stackZ: s.stackZ, kind: C.getType(s.type).kind, data: C.meshData(s.mesh), tris: s.mesh.numTri() };
@@ -403,6 +510,7 @@ $("presetFile").addEventListener("change", async (e) => {
 });
 $("presetReset").addEventListener("click", () => setSpec(PRESETS[0] || C.defaultSpec()));
 function setSpec(s) {
+  setViewSpring();
   spec = sanitize(structuredClone(s));
   renderSpring(); renderSegments(); changed();
 }
@@ -413,6 +521,7 @@ $("generate").textContent = "Rebuild now";
 $("generate").addEventListener("click", build);
 
 function changed() { save(); renderAnalysis(); renderSamples(); scheduleBuild(); }
+function setViewSpring() { if (viewMode !== "spring") { viewMode = "spring"; framedFor = ""; renderCoupons(); } }
 
 // Hook for the headless test scripts (camera placement); not used by the page.
 window.__lsl = { camera, controls, get spec() { return spec; }, setSpec };

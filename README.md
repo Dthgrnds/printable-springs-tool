@@ -95,6 +95,34 @@ These are datasheet values for solid test bars. Printed lattices are usually
 softer (layer bonding, under-extrusion, rounded nodes), so treat the estimate
 as ±50 % until calibrated. Calibration comes in Phase 3.
 
+## Test coupons
+
+Short, wide test rings (Ø 40 × 24 mm, so wider than tall) that stand on a
+table on their own. They can't tip over or buckle, so you need no jig. Print a
+set that varies one thing:
+
+- **strut width**, rhombic lattice (default 0.8 / 1.2 / 1.6 mm), or
+- **infill %**, slicer gyroid (default 10 / 14 / 18 %),
+
+in the spring's material. Every coupon has the same fixed shape (12 cells,
+about 47°, 5 mm wall, 2 mm rings), so results compare between your own
+prints and with other people's. Notches in the top ring number them (1 notch =
+coupon 1).
+
+For each coupon the page predicts the rate and the load in kg for 1, 2 and 3 mm
+of compression. In TPU 95A the default set needs about 0.3–6 kg: kitchen
+weights. **Suggest values for this material** picks a set in that range. For
+stiff filaments (TPU 75D, PETG, PLA) it says to use a bathroom scale and hand
+pressure, or a vise.
+
+To test: squeeze each coupon fully 3–5 times, measure its height with
+calipers, lay a board on top, add known weights (water bottles, 1 L ≈ 1 kg),
+wait about 10 s and measure again. Rate = kg × 9.81 ÷ compression in mm. Or
+press it down on a kitchen scale. The full steps are on the page.
+
+![A set of three strut-width coupons](docs/coupons.png) Entering
+the results to correct the model comes with the calibration loop (Phase 3).
+
 ## Two kinds of spring
 
 | | Rhombic lattice (mode A) | Slicer infill (mode C) |
@@ -188,6 +216,9 @@ cards, and inserts for stock coil springs. The full brief is in
 - No spring from this tool has been printed or measured yet, so the rate
   estimates are unchecked against reality.
 - The twist-lock clearance (0.3 mm) has not been tried on a print.
+- The test coupons have not been printed. Coupons are short (two cell rows),
+  so the end rings may stiffen them more than the model assumes. Calibration
+  will show by how much.
 - The slicer recipes follow each slicer's menus but have not been sliced and
   printed in each slicer.
 
@@ -200,6 +231,7 @@ cards, and inserts for stock coil springs. The full brief is in
   - `geometry.js`: segments, end rings and twist-lock, on manifold-3d.
   - `export.js`: STL, 3MF and zip.
   - `model.js`: ballpark spring rate, travel and progressive curve.
+  - `coupons.js`: the standard test coupon, sets and predictions.
   - `units.js`: unit conversions (N/mm, kgf/mm, lbf/in).
 - `data/materials.json`: the material table (editable).
 - `content/en.json`: all text shown on the page, editable without touching

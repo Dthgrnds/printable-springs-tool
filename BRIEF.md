@@ -198,3 +198,9 @@ Hook now: pluggable measurement-source interface + versioned calibration schema.
   because TPU 95A can't reach those rates at those sizes with usable travel.
   Phase 2 still owes the force–displacement plot, the learning texts and the
   thermal warnings.
+- 2026-12-11 — Standard test coupon (user's idea): Ø 40 × 24 mm, wider than
+  tall, so it stands on a table and is tested without a jig. Fixed shape (12
+  cells, θ about 47°, t_r 5, 2 mm rings). Sets vary strut width or gyroid
+  infill %; notches number them. The page predicts the kg for 1/2/3 mm. This
+  is the Phase 3 "calibration coupon generator"; entering measurements and
+  fitting is still Phase 3.

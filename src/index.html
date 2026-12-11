@@ -89,6 +89,12 @@ table.recipe td:last-child { font-family: var(--font-data); white-space: nowrap;
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; font-size: 13px }
 .kv b { font-family: var(--font-data); font-weight: 500 }
 .sample .rate { font-size: 12.5px }
+table.coupons { border-collapse: collapse; width: 100%; font-size: 12.5px }
+table.coupons th, table.coupons td { border-top: 1px solid var(--line); padding: 5px 6px; text-align: right; font-variant-numeric: tabular-nums }
+table.coupons th:first-child, table.coupons td:first-child { text-align: left }
+table.coupons th { font-weight: 600; color: var(--muted); font-size: 11.5px }
+ol.protocol { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 12.5px }
+details > summary { cursor: pointer; font-weight: 600; font-size: 13px }
 @media (max-width: 880px) { .wrap { grid-template-columns: minmax(0, 1fr) } #view { height: 50vh } }
 </style>
 </head>
@@ -115,6 +121,7 @@ table.recipe td:last-child { font-family: var(--font-data); white-space: nowrap;
   <div class="col">
     <div id="view"><div id="viewDims"></div><div id="viewNote"></div><div id="busy" hidden>Building…</div></div>
     <section class="panel" id="ratePanel"><h2 data-t="section.rate"></h2><div id="rate"></div></section>
+    <section class="panel" id="couponPanel"><h2 data-t="section.coupons"></h2><div id="coupons"></div></section>
     <section class="panel">
       <div class="btns"><button class="primary" id="generate" type="button"></button><span class="stale" id="stale"></span></div>
       <div class="stat" id="stackStat"></div>
