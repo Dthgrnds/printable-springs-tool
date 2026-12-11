@@ -377,5 +377,5 @@
   "coupon.scale": "Built-in scale",
   "coupon.scaleNote": "Two scale posts beside the coupon, with saw-tooth heads (tips at 0 and 2 mm, notches at 1 and 3 mm), and a V-groove round the top ring as the pointer. Put a milk carton straight on top and read where the V sits against the teeth, from the side or in a photo against a light background. The posts also stop the carton at 3.5 mm. Coupon Ø 40 × 30 mm (58 mm wide with the posts); without the scale, Ø 40 × 24 mm. The lattice is the same either way.",
   "coupon.pastStop": "past stop",
-  "app.credit": "Inspired by {user}'s printed lattice fork springs on r/functionalprint. Thank you for the iterative experiments and the field testing (about 3000 miles without visible wear) that showed the method works."
+  "app.credit": "This work was inspired by the printed lattice fork springs of {user} (r/functionalprint). We gratefully acknowledge their thorough series of iterative experiments and field tests, which constitute a solid proof of concept for the method."
 }

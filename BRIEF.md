@@ -231,3 +231,4 @@ Hook now: pluggable measurement-source interface + versioned calibration schema.
   decision, overriding "README only"): an italic grey line under the title
   thanking them for the inspiration, the iterative experiments and the field
   testing. It links to the Reddit profile.
+- 2026-12-11 — Credit line reworded in a formal, article-style tone: the experiments are a thorough proof of concept, not proof that the method works.
