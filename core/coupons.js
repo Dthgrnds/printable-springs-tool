@@ -26,32 +26,35 @@ export const COUPON = {
   rhombic: { cells: 12, theta: 45 },
 };
 
-// Built-in scale. Heights below are measured down from the coupon top (z = L).
+// Built-in scale, read in silhouette. Heights below are measured down from
+// the coupon top (z = L).
 //
-//   - The top ring is taller (ringTop) and carries an index groove all round
-//     at `zero` below the top.
+//   - The top ring is taller (ringTop) and has a 45° V-groove all round, its
+//     apex `zero` below the top: the index, which moves down with the load.
 //   - Two scale posts stand on a foot joined to the bottom ring, at ±x. Their
 //     columns keep `standoff` clear of the ring, because a rhombic lattice
 //     bulges outwards when compressed (by roughly tan²θ × the axial strain, so
 //     ~3 mm in radius at 3 mm here). Only the heads, which sit beside the
-//     solid top ring and never beside lattice, come within `gap` of it; the
-//     step from column to head is a 45° overhang, so no supports.
-//   - Ticks every 0.5 mm from 0 to `range` on the front face of each head
-//     (facing −y), longer every 1 mm. Read the index groove against them.
-//   - The post tops sit `stop` below the coupon top: a carton on top lands on
+//     solid top ring and never beside lattice, come within `gap` of it.
+//   - The inner edge of each head is a comb of 45° saw teeth, `tooth` deep,
+//     pointing at the ring: tips at 0, 2, 4 mm, notches at 1, 3 mm. Seen from
+//     the front against a light background, the V-groove and the teeth are
+//     sharp outlines side by side in the same plane, so there is no parallax.
+//   - Every face is 45° or steeper, so no supports.
+//   - The post tops sit `stop` below the coupon top: a load on top lands on
 //     the posts after `stop` mm, a hard stop that protects the coupon.
 export const SCALE = {
   ringTop: 8,
-  zero: 4,        // index groove centre, below the top
-  range: 3,       // ticks 0..range mm
+  zero: 4,        // index apex and the first tooth tip, below the top
+  range: 3,       // readable 0..range mm
   stop: 3.5,      // post tops, below the top
-  gap: 1,         // head to ring
+  gap: 2,         // tooth notches to the ring (tips come within gap − tooth)
+  tooth: 1,       // tooth depth; pitch is 2 × tooth (45° faces)
+  vDepth: 1,      // index V-groove depth (2 × vDepth high)
   standoff: 6,    // column to ring
   postW: 3,       // column width (x)
   postD: 4,       // post depth (y)
   foot: 1.2,      // foot slab height, bed level
-  groove: 0.4,    // groove height and depth (index and whole-mm ticks)
-  tickMinor: 1.2, tickMajor: 2.2, // tick lengths from the head's inner edge
 };
 
 export const MILK_CARTON_KG = 1.03; // 1 L of milk
@@ -141,17 +144,22 @@ export function addMarks(wasm, mesh, count, L) {
   return out;
 }
 
-// The two scale posts with their feet, as one Manifold (no ticks).
+// The two scale posts with their feet and toothed heads, as one Manifold.
 export function scalePosts(wasm, L) {
   const { Manifold, CrossSection } = wasm;
   const S = SCALE, R = COUPON.D_o / 2;
-  const top = L - S.stop, headBottom = L - S.ringTop;
-  const xIn = R + S.gap, xCol = R + S.standoff, xOut = xCol + S.postW;
-  // Post profile in (x, z), extruded along y. The 45° step from column to head:
-  const stepBottom = headBottom - (xCol - xIn);
-  const prof = [[xCol, 0], [xOut, 0], [xOut, top], [xIn, top], [xIn, headBottom], [xCol, stepBottom]];
+  const top = L - S.stop, headBottom = L - S.ringTop, z0 = L - S.zero;
+  const xf = R + S.gap, xt = xf - S.tooth, xCol = R + S.standoff, xOut = xCol + S.postW;
+  // Post profile in (x, z), counter-clockwise, extruded along y.
+  const prof = [[xCol, 0], [xOut, 0], [xOut, top]];
+  // top edge, then the partial tooth face down to the zero tip
+  prof.push([xt + (top - z0), top]);
+  // tips every 2·tooth, notches between, down to the head bottom
+  for (let z = z0, tip = true; z >= headBottom - 1e-9; z -= S.tooth, tip = !tip) prof.push([tip ? xt : xf, z]);
+  const last = prof[prof.length - 1];
+  // 45° step from the head's last point out to the column
+  prof.push([xCol, last[1] - (xCol - last[0])]);
   const cs = new CrossSection([prof]);
-  // extrude along z, then turn so the extrusion runs along y
   const ext = cs.extrude(S.postD);
   const post = ext.rotate([90, 0, 0]).translate([0, S.postD / 2, 0]);
   const foot = Manifold.cube([xCol + 0.01 - (R - 1), S.postD, S.foot], false).translate([R - 1, -S.postD / 2, 0]);
@@ -162,43 +170,23 @@ export function scalePosts(wasm, L) {
   return both;
 }
 
-// The grooves: an index line all round the top ring, and ticks on the front
-// face of both post heads.
-function scaleGrooves(wasm, L) {
+// The index: a 45° V-groove all round the top ring, apex at the zero level.
+function indexGroove(wasm, L) {
   const { Manifold, CrossSection } = wasm;
-  const S = SCALE, R = COUPON.D_o / 2, g = S.groove;
-  const z0 = L - S.zero;
-  const parts = [];
-  const outer = CrossSection.circle(R + 0.5, 192), inner = CrossSection.circle(R - g, 192);
-  const ringCut = outer.subtract(inner);
-  [outer, inner].forEach((o) => o.delete());
-  parts.push(ringCut.extrude(g).translate([0, 0, z0 - g / 2]));
-  const xIn = R + S.gap;
-  for (let k = 0; k * 0.5 <= S.range + 1e-9; k++) {
-    // Whole mm: long, 0.4 mm high. Half mm: short, 0.2 mm high (one layer at
-    // 0.2 mm), so 0.2 mm of wall stays between neighbouring grooves.
-    const major = k % 2 === 0, len = major ? S.tickMajor : S.tickMinor, hgt = major ? g : g / 2;
-    const z = z0 - k * 0.5;
-    for (const sx of [1, -1]) {
-      const box = Manifold.cube([len + 0.01, g + 1, hgt], false);
-      // from the head's inner edge outwards, cut g deep into the front face (y = −postD/2)
-      const x0 = sx > 0 ? xIn - 0.01 : -xIn - len;
-      parts.push(box.translate([x0, -S.postD / 2 - 1, z - hgt / 2]));
-      box.delete();
-    }
-  }
-  const all = Manifold.union(parts);
-  parts.forEach((p) => p.delete());
-  return all;
+  const S = SCALE, R = COUPON.D_o / 2, z0 = L - S.zero, d = S.vDepth, over = 0.5;
+  const cs = new CrossSection([[[R - d, z0], [R + over, z0 - d - over], [R + over, z0 + d + over]]]);
+  const m = Manifold.revolve(cs, 192);
+  cs.delete();
+  return m;
 }
 
-// Coupon body + posts − grooves.
+// Coupon body + posts − index groove.
 export function addScale(wasm, mesh, L) {
   const { Manifold } = wasm;
   const posts = scalePosts(wasm, L);
-  const grooves = scaleGrooves(wasm, L);
-  const joined = Manifold.union([mesh, posts]);
-  const out = joined.subtract(grooves);
-  [posts, grooves, joined].forEach((o) => o.delete());
+  const groove = indexGroove(wasm, L);
+  const cut = mesh.subtract(groove);
+  const out = Manifold.union([cut, posts]);
+  [posts, groove, cut].forEach((o) => o.delete());
   return out;
 }

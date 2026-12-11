@@ -108,16 +108,20 @@ lattice zone, 12 cells, about 47°, 5 mm wall), so results compare between
 your own prints and with other people's. Notches in the top ring number them
 (1 notch = coupon 1).
 
-**Built-in scale (default).** Each coupon carries its own gauge:
+**Built-in scale (default).** Each coupon carries its own gauge, read in
+silhouette:
 
-- **Posts:** two scale posts stand beside it, joined only to the bottom ring,
-  with ticks every 0.5 mm from 0 to 3 mm.
-- **Index groove:** runs round a taller solid top ring and moves down with the
-  load.
-- **Reading:** put a 1 L milk carton (about 1.03 kg) straight on top, look
-  from the side (or take a photo) and read the groove against the ticks on
-  both posts. The compression is the reading with the load minus the reading
-  without.
+- **Posts:** two scale posts stand beside the coupon, joined only to the
+  bottom ring. Each post head has a row of 1 mm deep, 45° saw teeth pointing
+  at the ring: tips at 0 and 2 mm, notches at 1 and 3 mm.
+- **Pointer:** a V-groove round a taller solid top ring, which moves down with
+  the load.
+- **Reading:** put a 1 L milk carton (about 1.03 kg) straight on top. Look
+  from the front against a light background, or take a level photo and zoom
+  in, and read where the V's point sits against the teeth on both posts. The
+  compression is the reading with the load minus the reading without. The V
+  and the teeth are outlines side by side in the same plane, so there is no
+  parallax, and with 1 mm marks you can estimate to about 0.1–0.2 mm.
 - **Stop:** the post tops sit 3.5 mm below the coupon top, so they also act
   as a hard stop.
 - **Size:** the coupon is Ø 40 × 30 mm, 58 mm wide with the posts. Without
@@ -127,18 +131,15 @@ Some details that matter for printing:
 
 - **Bulge clearance:** the post columns stand 6 mm clear of the coupon,
   because a rhombic lattice bulges outward when squeezed (about 3 mm at 3 mm
-  of compression, estimated). Only the post heads, which sit beside the solid
-  top ring, come within 1 mm of it. The step between column and head is a 45°
-  overhang, so nothing needs supports.
-- **Tick heights:** ticks at whole millimetres are 0.4 mm grooves; half
-  millimetres are 0.2 mm, one layer at 0.2 mm, so the grooves don't run
-  together.
+  of compression, estimated). Only the toothed heads, which sit beside the
+  solid top ring, come close (tooth tips 1 mm away).
+- **No supports:** every face is 45° or steeper.
 - **Gyroid coupons:** the STL download includes a modifier mesh that keeps the
   rings and posts solid.
 
 ![Three strut-width coupons with built-in scales](docs/coupons.png)
 
-![Close-up: index groove on the top ring and ticks on the post heads](docs/coupon-scale-closeup.png)
+![Close-up, front view: the V-groove in the ring against the saw-tooth post heads](docs/coupon-scale-closeup.png)
 
 For each coupon the page predicts the rate, the load in kg for 1, 2 and 3 mm,
 and the reading under one and two 1 L cartons. In TPU 95A the default set

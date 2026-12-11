@@ -222,3 +222,8 @@ Hook now: pluggable measurement-source interface + versioned calibration schema.
   (coupon v2: Ø40 × 30 mm with the scale, × 24 without). Defaults and
   suggestions now aim for 0.6–2.8 mm under one carton. Future: read the scale
   from a photo automatically (ties in with the fiducial-gauge idea).
+- 2026-12-11 — The scale's 0.2–0.4 mm grooves were too small to read (user).
+  Replaced by a silhouette scale: 1 mm deep 45° saw teeth on the post heads
+  (tips at 0 and 2 mm, notches at 1 and 3 mm) and a 1 mm V-groove round the
+  top ring as the pointer, read from the front against a light background.
+  The head-to-ring gap is now 2 mm, so the tooth tips are 1 mm from the ring.

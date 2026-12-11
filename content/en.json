@@ -49,7 +49,7 @@
   "coupon.protocol": [
     "Print the set in the spring's material, on the same printer profile you will use for the spring. For gyroid coupons use the slicer settings shown below, and the STL download: its modifier mesh keeps the rings and scale posts solid.",
     "Squeeze each coupon fully 3–5 times first. The first squeezes are stiffer (the Mullins effect); after that it settles.",
-    "With the built-in scale: stand the coupon on a table. Look at it from the side at the height of the top ring (or take a photo from about 30 cm with the phone level, then zoom in). Read where the index groove sits on the ticks of both posts, and average them. That is the zero reading.",
+    "With the built-in scale: stand the coupon on a table in front of a light background (a white wall or a sheet of paper). Look at it from the front at the height of the top ring, or take a photo from about 30 cm with the phone level and zoom in. In silhouette you see the V-notch in the ring and the saw teeth on each post: tips are 0 and 2 mm, the notches between them 1 and 3 mm. Estimate where the V's point sits, to a tenth or two of a millimetre, on both posts, and average. That is the zero reading.",
     "Put the load straight on top: a 1 L milk carton (about 1.03 kg), two cartons, a bag of flour. Wait about 10 seconds (the plastic creeps a little), then read the scale again. Compression = this reading − the zero reading. If the carton sits on the posts, the load is too heavy for this coupon (past the 3.5 mm stop).",
     "Without the scale: measure the height with calipers at two or three places round the edge, with and without the load, and average. Or press the coupon down on a kitchen scale.",
     "Enter the load and the compression for each coupon below. Rate = load (kg) × 9.81 ÷ compression (mm), in N/mm. Two loads per coupon show whether it is linear.",
@@ -305,7 +305,7 @@
     },
     {
       "title": "Built-in scale on the test coupons",
-      "text": "The scale posts stand on the bed beside the coupon, joined only to the bottom ring, so they don't move when the coupon is loaded. The top ring moves down with the load, and its index groove is read against the ticks. The ticks sit beside the solid top ring, never beside lattice. The post columns keep 6 mm clear of the lattice because a rhombic lattice bulges outwards when compressed: for this cell with h = 0, the honeycomb's Poisson's ratio is ν = tan²θ (about 1.1 at 47°), which gives roughly 3 mm of radial bulge at 3 mm compression. That figure is an estimate, not checked on a print. Reading to about ±0.1–0.2 mm by eye or from a zoomed photo is a judgement. Averaging the two posts cancels a slightly tilted load. The posts' tops are a hard stop at 3.5 mm compression, so a load that reaches them reads no further.",
+      "text": "The scale posts stand on the bed beside the coupon, joined only to the bottom ring, so they don't move when the coupon is loaded. The top ring moves down with the load. Its V-groove is read against the saw teeth on the post heads (tips at 0 and 2 mm, notches at 1 and 3 mm). Both are read in silhouette, side by side in the same plane, so there is no parallax. The teeth sit beside the solid top ring, never beside lattice. The post columns keep 6 mm clear of the lattice because a rhombic lattice bulges outwards when compressed: for this cell with h = 0, the honeycomb's Poisson's ratio is ν = tan²θ (about 1.1 at 47°), which gives roughly 3 mm of radial bulge at 3 mm compression. That figure is an estimate, not checked on a print. Estimating to about ±0.1–0.2 mm between 1 mm marks, by eye or from a zoomed photo, is a judgement. Averaging the two posts cancels a slightly tilted load. The posts' tops are a hard stop at 3.5 mm compression, so a load that reaches them reads no further.",
       "refs": [
         "ga"
       ]
@@ -375,6 +375,6 @@
     }
   },
   "coupon.scale": "Built-in scale",
-  "coupon.scaleNote": "Two scale posts beside the coupon (ticks every 0.5 mm, 0–3 mm) and an index groove round the top ring. Put a milk carton straight on top and read the compression from the side, or take a photo. The posts also stop the carton at 3.5 mm. Coupon Ø 40 × 30 mm (58 mm wide with the posts); without the scale, Ø 40 × 24 mm. The lattice is the same either way.",
+  "coupon.scaleNote": "Two scale posts beside the coupon, with saw-tooth heads (tips at 0 and 2 mm, notches at 1 and 3 mm), and a V-groove round the top ring as the pointer. Put a milk carton straight on top and read where the V sits against the teeth, from the side or in a photo against a light background. The posts also stop the carton at 3.5 mm. Coupon Ø 40 × 30 mm (58 mm wide with the posts); without the scale, Ø 40 × 24 mm. The lattice is the same either way.",
   "coupon.pastStop": "past stop"
 }
