@@ -29,6 +29,7 @@ CORE = [
     "core/spec.js",
     "core/model.js",
     "core/coupons.js",
+    "core/photoread.js",
     "core/calibration.js",
     "core/geometry.js",
     "core/export.js",

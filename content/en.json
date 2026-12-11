@@ -305,7 +305,7 @@
     },
     {
       "title": "Built-in scale on the test coupons",
-      "text": "The scale posts stand on the bed beside the coupon, joined only to the bottom ring, so they don't move when the coupon is loaded. The top ring moves down with the load. Its V-groove is read against the saw teeth on the post heads (tips at 0 and 2 mm, notches at 1 and 3 mm). Both are read in silhouette, side by side in the same plane, so there is no parallax. The teeth sit beside the solid top ring, never beside lattice. The post columns keep 6 mm clear of the lattice because a rhombic lattice bulges outwards when compressed: for this cell with h = 0, the honeycomb's Poisson's ratio is ν = tan²θ (about 1.1 at 47°), which gives roughly 3 mm of radial bulge at 3 mm compression. That figure is an estimate, not checked on a print. Estimating to about ±0.1–0.2 mm between 1 mm marks, by eye or from a zoomed photo, is a judgement. Averaging the two posts cancels a slightly tilted load. The posts' tops are a hard stop at 3.5 mm compression, so a load that reaches them reads no further.",
+      "text": "The scale posts stand on the bed beside the coupon, joined only to the bottom ring, so they don't move when the coupon is loaded. The top ring moves down with the load. Its V-groove is read against the saw teeth on the post heads (tips at 0 and 2 mm, notches at 1 and 3 mm). Both are read in silhouette, side by side in the same plane, so there is no parallax. The teeth sit beside the solid top ring, never beside lattice. The post columns keep 6 mm clear of the lattice because a rhombic lattice bulges outwards when compressed: for this cell with h = 0, the honeycomb's Poisson's ratio is ν = tan²θ (about 1.1 at 47°), which gives roughly 3 mm of radial bulge at 3 mm compression. That figure is an estimate, not checked on a print. Estimating to about ±0.1–0.2 mm between 1 mm marks, by eye or from a zoomed photo, is a judgement. Averaging the two posts cancels a slightly tilted load. The posts' tops are a hard stop at 3.5 mm compression, so a load that reaches them reads no further. Reading from a photo: the posts' outlines are traced with sub-pixel edges, and straight lines are fitted to the 45° tooth faces and the V-groove's flanks and intersected. The fitted tooth vertices give the zero and the pixels per millimetre in every photo, and the posts' straight outer edges give the roll. Fitting faces instead of finding tips cancels a slightly high or low camera to first order. The front and back outlines of the 4 mm deep post shift equally up and down, so the face intersections stay put. On synthetic photos made from the coupon's exact silhouette, the reading is within 0.01 mm at 20–45 px/mm, with up to 3° of roll and 6° of elevation, and within 0.03 mm with heavy blur and noise. Real prints have rough edges and blobs, so real accuracy is still unknown. A carton reaches about 47 mm towards the camera, so without the riser its bottom edge hides the scale when the photo is about 2° off level. The riser lifts it 15 mm.",
       "refs": [
         "ga"
       ]
@@ -375,7 +375,38 @@
     }
   },
   "coupon.scale": "Built-in scale",
-  "coupon.scaleNote": "Two scale posts beside the coupon, with saw-tooth heads (tips at 0 and 2 mm, notches at 1 and 3 mm), and a V-groove round the top ring as the pointer. Put a milk carton straight on top and read where the V sits against the teeth, from the side or in a photo against a light background. The posts also stop the carton at 3.5 mm. Coupon Ø 40 × 30 mm (58 mm wide with the posts); without the scale, Ø 40 × 24 mm. The lattice is the same either way.",
+  "coupon.scaleNote": "Two scale posts beside the coupon, with saw-tooth heads (tips at 0 and 2 mm, notches at 1 and 3 mm), and a V-groove round the top ring as the pointer. Put a milk carton straight on top and read where the V sits against the teeth, from the side or in a photo against a light background. The posts also stop the carton at 3.5 mm. Coupon Ø 40 × 30 mm (58 mm wide with the posts); without the scale, Ø 40 × 24 mm. The lattice is the same either way. The set includes a load riser (Ø 40 × 15 mm, any rigid filament) that keeps the load from hiding the scale.",
   "coupon.pastStop": "past stop",
-  "app.credit": "This work was inspired by the printed lattice fork springs of {user} (r/functionalprint). We gratefully acknowledge their thorough series of iterative experiments and field tests, which constitute a solid proof of concept for the method."
+  "app.credit": "This work was inspired by the printed lattice fork springs of {user} (r/functionalprint). We gratefully acknowledge their thorough series of iterative experiments and field tests, which constitute a solid proof of concept for the method.",
+  "photo.title": "Read the scale from photos (experimental)",
+  "photo.intro": "The page can read the built-in scale from a photo by itself: it finds the saw teeth and the V-groove as outlines, measures them to a fraction of a pixel, and works out the scale from the 1 mm teeth, so the camera distance doesn't matter. It also reads the coupon number from the notches on the posts.",
+  "photo.howto": [
+    "Stand the coupon on a white sheet, in front of a bright white background: a white wall, a window with a sheet of paper taped to it, or a tablet showing a white screen. Dark or opaque filament gives the sharpest outline.",
+    "Put the load riser on the coupon for every photo, including the one without load (then its own weight cancels out), and the load on top of the riser. The riser keeps the carton from hiding the scale.",
+    "Hold the phone level with the top of the coupon, about 30–50 cm away, and zoom in until the coupon and both posts fill most of the width. The small slots through the post heads should show light: then the phone is level.",
+    "Take one photo without load and one or more with load (wait about 10 seconds after loading). Add them here, check that the red dots sit on the teeth and the blue dot on the V, and enter or correct the load for each photo."
+  ],
+  "photo.add": "Add photos…",
+  "photo.fill": "Fill the measurement table",
+  "photo.clear": "Remove photos",
+  "photo.reading": "Reading",
+  "photo.photo": "Photo",
+  "photo.result": "Reading",
+  "photo.coupon": "coupon {n}",
+  "photo.noId": "coupon number not found",
+  "photo.nothing": "Nothing to fill: each coupon needs a photo with load 0 and one with a load, and its number must be read.",
+  "photo.privacy": "Photos are read in this browser tab and never uploaded. Only the readings are kept.",
+  "photo.warn.roll": "The photo is tilted more than 5°. The reading corrects for it, but hold the phone straighter if you can.",
+  "photo.warn.idMismatch": "The two posts show different coupon numbers. Check the photo.",
+  "photo.warn.sidesDiffer": "The two posts read more than 0.3 mm apart: the load may be off centre, or one post was misread.",
+  "photo.warn.oneSide": "Only one post could be read.",
+  "photo.warn.teethIrregular": "The teeth are irregular in this photo (blurred, a blob, or not square to the camera).",
+  "photo.warn.scaleMismatch": "The teeth spacing doesn't match the coupon's width. Check that the photo is square to the coupon.",
+  "photo.warn.notLevel": "The sight slots are dark or partly dark: the phone is not level with the coupon. Retake the photo from the height of the top ring.",
+  "photo.err.noObject": "No coupon found. Use a bright, plain background.",
+  "photo.err.noPosts": "The scale posts were not found. Both posts must be fully in the picture, against a bright background, with nothing in front of them.",
+  "photo.err.teeth": "The saw teeth could not be read. Zoom in further and keep them sharp.",
+  "photo.err.ring": "The ring's edge beside the posts could not be found.",
+  "photo.err.groove": "The V-groove on the ring could not be found.",
+  "photo.err.decode": "This image could not be opened."
 }

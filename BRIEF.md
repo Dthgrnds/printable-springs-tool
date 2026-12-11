@@ -232,3 +232,18 @@ Hook now: pluggable measurement-source interface + versioned calibration schema.
   thanking them for the inspiration, the iterative experiments and the field
   testing. It links to the Reddit profile.
 - 2026-12-11 — Credit line reworded in a formal, article-style tone: the experiments are a thorough proof of concept, not proof that the method works.
+- 2026-12-11 — Automatic photo reading of the coupon scale (user's idea),
+  steps 1–2 of 3:
+  - **Geometry:** sight slots (flat 45° hexagons through the post heads, lit
+    only when the camera is level) and coupon-number notches on the posts'
+    outer edges.
+  - **Reader:** `core/photoread.js` fits the tooth faces and the V flanks with
+    sub-pixel edges, gets the scale from the 1 mm teeth and the roll from the
+    outer edges.
+  - **Tests:** against synthetic photos from the exact silhouette
+    (`test/synth-photo.mjs`).
+  - **Load riser:** found that a carton hides the scale when the photo is ~2°
+    off level, so a Ø 40 × 15 mm riser was added.
+  - **Page:** a minimal photo panel fills the measurement table.
+  - **Next:** real photos of a printed coupon from the user; then step 3 (the
+    calibration flow with more loads, unloading and an exponent fit).

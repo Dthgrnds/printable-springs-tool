@@ -26,6 +26,12 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px }
 h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: -0.01em }
 header p { margin: 0; color: var(--muted) }
+.photos summary { cursor: pointer; font-weight: 600; margin: 6px 0 }
+.photolist img.thumb { width: 300px; max-width: 40vw; display: block; border-radius: 4px }
+.photolist td { vertical-align: top }
+.warnline { color: var(--warn); font-size: 12px }
+.filebtn { display: inline-block; font: 500 13px var(--font-body); border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 6px 10px; cursor: pointer }
+.filebtn input { display: none }
 .credit { grid-column: 1 / -1; margin: -10px 0 0; font-style: italic; color: var(--muted); font-size: 12.5px }
 .credit a { color: inherit }
 .safety { grid-column: 1 / -1; background: var(--warn-bg); color: var(--warn); border-radius: 6px; padding: 8px 12px; font-size: 13px }

@@ -312,6 +312,7 @@ function measurementBlock() {
   return [
     el("h3", { style: "margin-top:6px" }, t("meas.title")),
     el("p", { class: "note", style: "margin:0" }, t("meas.intro")),
+    coupon.scale ? photoBlock() : null,
     el("table", { class: "coupons" },
       el("tr", {}, ...["Coupon", t("meas.load"), t("meas.comp"), t("meas.load"), t("meas.comp"), t("meas.k"), t("meas.ratio")].map((h) => el("th", {}, h))),
       ...rows),
@@ -322,6 +323,92 @@ function measurementBlock() {
       el("button", { type: "button", onclick: downloadMeasurements }, t("meas.download")),
       el("button", { type: "button", onclick: () => { if (!confirm(t("meas.clear") + "?")) return; coupon.values.forEach((v) => delete coupon.meas[measKey(v)]); couponChanged(); renderAnalysis(); } }, t("meas.clear"))),
   ];
+}
+// ---- reading the scale from photos (photos stay in this browser tab) ----------
+const photos = []; // { name, thumb, result, kg }
+function photoBlock() {
+  const input = el("input", { type: "file", accept: "image/*", multiple: true, "aria-label": t("photo.add") });
+  input.addEventListener("change", async () => {
+    const files = [...input.files]; input.value = "";
+    for (const f of files) {
+      photoBlock.busy = `${t("photo.reading")} ${f.name}…`; renderCoupons();
+      await new Promise((r) => setTimeout(r, 20));
+      try { photos.push(await readPhoto(f)); } catch (e) { photos.push({ name: f.name, result: { ok: false, error: "decode" } }); }
+    }
+    // default loads: the lowest reading of each coupon is the unloaded one
+    const byId = {};
+    photos.forEach((p) => { if (p.result.ok && p.kg == null) (byId[p.result.id] ||= []).push(p); });
+    Object.values(byId).forEach((list) => { const min = Math.min(...list.map((p) => p.result.reading)); list.forEach((p) => { p.kg = p.result.reading === min ? 0 : C.MILK_CARTON_KG; }); });
+    photoBlock.busy = ""; renderCoupons();
+  });
+  const rows = photos.map((p, i) => {
+    const r = p.result;
+    const kg = el("input", { type: "number", step: "any", min: 0, value: p.kg ?? "", style: "width:72px", "aria-label": t("meas.load") });
+    kg.addEventListener("change", () => { p.kg = kg.value === "" ? null : Number(kg.value); });
+    const msg = r.ok
+      ? [el("b", {}, `${C.fmt(r.reading, 2)} mm`), ` · ${r.id ? t("photo.coupon", { n: r.id }) : t("photo.noId")}`, ...r.warnings.map((w) => el("div", { class: "warnline" }, t("photo.warn." + w)))]
+      : [el("div", { class: "warnline" }, t("photo.err." + r.error))];
+    return el("tr", {},
+      el("td", {}, p.thumb ? el("img", { src: p.thumb, alt: p.name, class: "thumb" }) : p.name),
+      el("td", { style: "text-align:left" }, ...msg),
+      el("td", {}, r.ok ? kg : ""),
+      el("td", {}, el("button", { type: "button", onclick: () => { photos.splice(i, 1); renderCoupons(); } }, "×")));
+  });
+  return el("details", { class: "photos", open: photos.length > 0 || undefined },
+    el("summary", {}, t("photo.title")),
+    el("p", { class: "note" }, t("photo.intro")),
+    el("ol", { class: "note protocol" }, ...TXT["photo.howto"].map((x) => el("li", {}, x))),
+    el("div", { class: "btns" }, el("label", { class: "filebtn" }, t("photo.add"), input),
+      photos.length ? el("button", { type: "button", onclick: fillFromPhotos }, t("photo.fill")) : null,
+      photos.length ? el("button", { type: "button", onclick: () => { photos.length = 0; renderCoupons(); } }, t("photo.clear")) : null),
+    photoBlock.busy ? el("p", { class: "note" }, photoBlock.busy) : null,
+    photos.length ? el("table", { class: "coupons photolist" },
+      el("tr", {}, ...[t("photo.photo"), t("photo.result"), t("meas.load"), ""].map((h) => el("th", {}, h))), ...rows) : null,
+    el("p", { class: "note" }, t("photo.privacy")));
+}
+async function readPhoto(file) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 3200 / Math.max(bmp.width, bmp.height));
+  const W = Math.round(bmp.width * k), H = Math.round(bmp.height * k);
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const cx = cv.getContext("2d", { willReadFrequently: true });
+  cx.drawImage(bmp, 0, 0, W, H);
+  const result = C.readScalePhoto(C.toGray(cx.getImageData(0, 0, W, H).data, W, H));
+  // thumbnail of the scale band with what was found drawn on it
+  const th = document.createElement("canvas");
+  let sx = 0, sy = 0, sw = W, sh = H;
+  if (result.ok) {
+    const P = result.ppm; sw = Math.min(W, 70 * P); sh = Math.min(H, 16 * P);
+    sx = Math.max(0, result.xc - sw / 2); sy = Math.max(0, result.yTop - 6 * P);
+  }
+  const tw = 360, tk = tw / sw; th.width = tw; th.height = Math.round(sh * tk);
+  const g = th.getContext("2d");
+  g.drawImage(cv, sx, sy, sw, sh, 0, 0, tw, th.height);
+  if (result.ok) for (const sd of result.sides) {
+    g.fillStyle = "#e5484d";
+    for (const v of sd.vertices || []) { g.beginPath(); g.arc((v.x - sx) * tk, (v.y - sy) * tk, 2.5, 0, 7); g.fill(); }
+    if (sd.apex) { g.fillStyle = "#3b82f6"; g.beginPath(); g.arc((sd.apex.x - sx) * tk, (sd.apex.y - sy) * tk, 3, 0, 7); g.fill(); }
+  }
+  bmp.close?.();
+  return { name: file.name, thumb: th.toDataURL("image/jpeg", 0.85), result, kg: null };
+}
+function fillFromPhotos() {
+  const byId = {};
+  for (const p of photos) if (p.result.ok && p.result.id && p.kg != null) (byId[p.result.id] ||= []).push(p);
+  let filled = 0;
+  for (const [id, list] of Object.entries(byId)) {
+    const v = coupon.values[id - 1]; if (v == null) continue;
+    const zeros = list.filter((p) => p.kg === 0); if (!zeros.length) continue;
+    const zero = zeros.reduce((q, p) => q + p.result.reading, 0) / zeros.length;
+    // average photos taken at the same load; keep the two heaviest loads
+    const loads = {};
+    for (const p of list) if (p.kg > 0) (loads[p.kg] ||= []).push(p.result.reading - zero);
+    const pts = Object.entries(loads).map(([kg, a]) => ({ kg: Number(kg), mm: Math.round(1000 * a.reduce((q, x) => q + x, 0) / a.length) / 1000 }))
+      .sort((a, b) => a.kg - b.kg).slice(-2);
+    if (pts.length) { coupon.meas[measKey(v)] = pts; filled++; }
+  }
+  photoBlock.busy = filled ? "" : t("photo.nothing");
+  couponChanged(); renderAnalysis();
 }
 function downloadMeasurements() {
   const cal = couponCalibration();
@@ -353,7 +440,7 @@ function buildCouponMeshes() {
   return specs.map((sp, i) => {
     const [seg] = C.buildStack(wasm, sp);
     const L = sp.segments[0].L;
-    const scaled = coupon.scale ? C.addScale(wasm, seg.mesh, L) : seg.mesh;
+    const scaled = coupon.scale ? C.addScale(wasm, seg.mesh, L, i + 1) : seg.mesh;
     const marked = C.addMarks(wasm, scaled, i + 1, L);
     if (scaled !== seg.mesh) scaled.delete();
     seg.mesh.delete();
@@ -372,6 +459,13 @@ function downloadCoupons(kind) {
   if (!wasm) return;
   const built = buildCouponMeshes();
   const tag = `coupons-${coupon.variable}-${coupon.values.join("_")}`;
+  if (coupon.scale) {
+    // load riser, upside down for printing (top plate on the bed)
+    const r = C.loadRiser(wasm), flip = r.rotate([180, 0, 0]), bb = flip.boundingBox(), up = flip.translate([0, 0, -bb.min[2]]);
+    const last = built[built.length - 1];
+    built.push({ name: "load-riser", offsetX: last.offsetX + C.COUPON.D_o / 2 + C.SCALE.standoff + C.SCALE.postW + 6 + C.COUPON.D_o / 2, data: C.meshData(up), ringMod: null });
+    [r, flip, up].forEach((m) => m.delete());
+  }
   if (kind === "3mf") {
     const objs = built.map((b) => ({ name: b.name, ...b.data, offset: [b.offsetX, 0, 0] }));
     download(C.threeMF(objs, { title: "Lattice-spring test coupons" }), `${tag}.3mf`, "model/3mf");

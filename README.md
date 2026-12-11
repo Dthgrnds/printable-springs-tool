@@ -127,6 +127,30 @@ silhouette:
 - **Size:** the coupon is Ø 40 × 30 mm, 58 mm wide with the posts. Without
   the scale it is Ø 40 × 24 mm with the same lattice.
 
+**Reading from photos (experimental).** The page can read the scale from a
+photo by itself. Stand the coupon on a white sheet in front of a bright
+background, put the printed load riser on it (Ø 40 × 15 mm, any rigid
+filament) and the carton on the riser. Then take level, zoomed-in photos
+without and with the load. The page finds the coupon from its outline:
+
+- **Scale:** straight lines are fitted to the 45° tooth faces and intersected,
+  which gives the zero and the pixels per millimetre in each photo. The camera
+  distance doesn't matter.
+- **Pointer:** the V-groove's apex is found the same way.
+- **Roll:** comes from the posts' straight outer edges.
+- **Coupon number:** read from 1–6 notches on the posts' outer edges.
+- **Level check:** a flat sight slot through each post head lets light through
+  only when the phone is level, and its lit height gives the camera's
+  elevation.
+
+Then **Fill the measurement table** turns the readings into compressions. On
+synthetic photos made from the coupon's exact silhouette it reads within
+0.01 mm, with up to 3° of tilt and 6° of elevation. On real prints it is
+untested so far. The riser is needed because a carton reaches about 47 mm
+towards the camera: without it, the carton's bottom edge hides the scale as
+soon as the photo is about 2° off level. Photos are read in the browser and
+never uploaded.
+
 Some details that matter for printing:
 
 - **Bulge clearance:** the post columns stand 6 mm clear of the coupon,
@@ -136,6 +160,8 @@ Some details that matter for printing:
 - **No supports:** every face is 45° or steeper.
 - **Gyroid coupons:** the STL download includes a modifier mesh that keeps the
   rings and posts solid.
+- **Riser:** it prints upside down, top plate on the bed, so it needs no
+  supports.
 
 ![Three strut-width coupons with built-in scales](docs/coupons.png)
 

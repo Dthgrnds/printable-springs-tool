@@ -40,6 +40,9 @@ export const COUPON = {
 //     pointing at the ring: tips at 0, 2, 4 mm, notches at 1, 3 mm. Seen from
 //     the front against a light background, the V-groove and the teeth are
 //     sharp outlines side by side in the same plane, so there is no parallax.
+//   - A sight slot through each head shows light only in a level photo, and
+//     notches on the outer edge of each column number the coupon, so a photo
+//     can be read automatically (core/photoread.js).
 //   - Every face is 45° or steeper, so no supports.
 //   - The post tops sit `stop` below the coupon top: a load on top lands on
 //     the posts after `stop` mm, a hard stop that protects the coupon.
@@ -55,9 +58,38 @@ export const SCALE = {
   postW: 3,       // column width (x)
   postD: 4,       // post depth (y)
   foot: 1.2,      // foot slab height, bed level
+  // Sight slot: a flat hexagon (45° roof, so no supports) straight through
+  // each head, front to back. It shows light only when the camera looks along
+  // it, so a lit slot means a level, square photo: the lit height is
+  // sight.h − postD·tan(elevation).
+  sight: { w: 3, h: 1.2 },
+  // Coupon number in silhouette: n 45° V-notches on the outer edge of each
+  // post column, from idFirst up, idPitch apart.
+  idFirst: 4, idPitch: 2.5, idDepth: 0.8,
 };
 
 export const MILK_CARTON_KG = 1.03; // 1 L of milk
+
+// Load riser: a cap that sits on the coupon and lifts the load clear of the
+// scale. A carton reaches ~47 mm towards the camera; without the riser its
+// bottom edge hides the scale heads as soon as the photo is ~2° off level.
+// With the riser 15 mm up, a photo up to ~15° off level still sees the scale.
+// The riser is no wider than the coupon, so it hides nothing itself. Printed
+// upside down (top plate on the bed); the spigot centres it in the bore.
+// Any rigid filament will do.
+export const RISER = { h: 15, plate: 2, wall: 2.4, spigot: 3, clearance: 0.3 };
+export function loadRiser(wasm) {
+  const { Manifold } = wasm;
+  const R = COUPON.D_o / 2, bore = R - COUPON.t_r, r = RISER;
+  const body = Manifold.cylinder(r.h, R, R, 128);
+  const rin = bore - r.clearance - r.wall; // one bore through spigot and body
+  const hollow = Manifold.cylinder(r.h - r.plate + 0.01, rin, rin, 128).translate([0, 0, -0.01]);
+  const spigot = Manifold.cylinder(r.spigot + 0.01, bore - r.clearance, bore - r.clearance, 128).translate([0, 0, -r.spigot]);
+  const spigotIn = Manifold.cylinder(r.spigot + 0.02, rin, rin, 128).translate([0, 0, -r.spigot - 0.01]);
+  const out = Manifold.union([body, spigot]).subtract(Manifold.union([hollow, spigotIn]));
+  [body, hollow, spigot, spigotIn].forEach((m) => m.delete());
+  return out; // z = 0 is the coupon top; spigot below, plate on top
+}
 
 export const COUPON_VARIABLES = {
   strut: { type: "rhombic", unit: "mm", defaults: [1.0, 1.2, 1.4], min: 0.3, max: 4 },
@@ -145,7 +177,8 @@ export function addMarks(wasm, mesh, count, L) {
 }
 
 // The two scale posts with their feet and toothed heads, as one Manifold.
-export function scalePosts(wasm, L) {
+// id > 0 cuts the coupon number into the columns' outer edges.
+export function scalePosts(wasm, L, id = 0) {
   const { Manifold, CrossSection } = wasm;
   const S = SCALE, R = COUPON.D_o / 2;
   const top = L - S.stop, headBottom = L - S.ringTop, z0 = L - S.zero;
@@ -163,7 +196,24 @@ export function scalePosts(wasm, L) {
   const ext = cs.extrude(S.postD);
   const post = ext.rotate([90, 0, 0]).translate([0, S.postD / 2, 0]);
   const foot = Manifold.cube([xCol + 0.01 - (R - 1), S.postD, S.foot], false).translate([R - 1, -S.postD / 2, 0]);
-  const one = Manifold.union([post, foot]);
+  const solid = Manifold.union([post, foot]);
+  const cuts = [];
+  // sight slot, centred in the head
+  const xs = (xf + xOut) / 2, zs = (top + headBottom) / 2, hw = S.sight.w / 2, hh = S.sight.h / 2;
+  const slot = new CrossSection([[[xs - hw, zs], [xs - hw + hh, zs - hh], [xs + hw - hh, zs - hh], [xs + hw, zs], [xs + hw - hh, zs + hh], [xs - hw + hh, zs + hh]]]);
+  const slotExt = slot.extrude(S.postD + 2);
+  cuts.push(slotExt.rotate([90, 0, 0]).translate([0, S.postD / 2 + 1, 0]));
+  slot.delete(); slotExt.delete();
+  // number notches
+  for (let k = 0; k < id; k++) {
+    const z = S.idFirst + k * S.idPitch, d = S.idDepth, o = 0.5;
+    const tri = new CrossSection([[[xOut + o, z - d - o], [xOut + o, z + d + o], [xOut - d, z]]]); // counter-clockwise
+    const ext2 = tri.extrude(S.postD + 2);
+    cuts.push(ext2.rotate([90, 0, 0]).translate([0, S.postD / 2 + 1, 0]));
+    tri.delete(); ext2.delete();
+  }
+  const one = solid.subtract(Manifold.union(cuts));
+  cuts.forEach((c) => c.delete()); solid.delete();
   const other = one.mirror([1, 0, 0]);
   const both = Manifold.union([one, other]);
   [cs, ext, post, foot, one, other].forEach((o) => o.delete());
@@ -171,7 +221,7 @@ export function scalePosts(wasm, L) {
 }
 
 // The index: a 45° V-groove all round the top ring, apex at the zero level.
-function indexGroove(wasm, L) {
+export function indexGroove(wasm, L) {
   const { Manifold, CrossSection } = wasm;
   const S = SCALE, R = COUPON.D_o / 2, z0 = L - S.zero, d = S.vDepth, over = 0.5;
   const cs = new CrossSection([[[R - d, z0], [R + over, z0 - d - over], [R + over, z0 + d + over]]]);
@@ -181,9 +231,9 @@ function indexGroove(wasm, L) {
 }
 
 // Coupon body + posts − index groove.
-export function addScale(wasm, mesh, L) {
+export function addScale(wasm, mesh, L, id = 0) {
   const { Manifold } = wasm;
-  const posts = scalePosts(wasm, L);
+  const posts = scalePosts(wasm, L, id);
   const groove = indexGroove(wasm, L);
   const cut = mesh.subtract(groove);
   const out = Manifold.union([cut, posts]);
